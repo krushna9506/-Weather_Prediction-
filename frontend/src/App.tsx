@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Cloud, CloudRain, CloudSnow, Sun, Search, MapPin, Navigation,
-  Wind, Cpu, BarChart3,
-  GraduationCap, Map as MapIcon, LayoutDashboard, Sliders, RefreshCw
+  Cloud, CloudRain, CloudSnow, Sun, Moon, Search, MapPin, Navigation,
+  Wind, Cpu, BarChart3, GraduationCap, Map as MapIcon, LayoutDashboard, Sliders, RefreshCw
 } from 'lucide-react';
 import type {
   ActiveLocation, AnalyticsData, DashboardData, GlobalStation, NavPage, TimesFMResult
@@ -11,10 +10,10 @@ import { TempCurveSvg, TimesFmChartSvg } from './components/BentoCharts';
 import { RadarMapView } from './components/RadarMapView';
 
 const WeatherIcon: React.FC<{ cat: string; className?: string }> = ({ cat, className = 'w-8 h-8' }) => {
-  if (cat === 'Sunny') return <Sun className={`${className} text-amber-400`} />;
-  if (cat === 'Rainy') return <CloudRain className={`${className} text-sky-400`} />;
-  if (cat === 'Snowy') return <CloudSnow className={`${className} text-purple-400`} />;
-  return <Cloud className={`${className} text-slate-300`} />;
+  if (cat === 'Sunny') return <Sun className={`${className} text-amber-500`} />;
+  if (cat === 'Rainy') return <CloudRain className={`${className} text-sky-500`} />;
+  if (cat === 'Snowy') return <CloudSnow className={`${className} text-purple-500`} />;
+  return <Cloud className={`${className} text-slate-400`} />;
 };
 
 const formatTime12 = (iso: string) => {
@@ -25,6 +24,17 @@ const formatTime12 = (iso: string) => {
 };
 
 export function App() {
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    const saved = localStorage.getItem('skycast_theme');
+    if (saved) return saved === 'dark';
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true;
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    localStorage.setItem('skycast_theme', isDark ? 'dark' : 'light');
+  }, [isDark]);
+
   const [page, setPage] = useState<NavPage>('dashboard');
   const [activeLoc, setActiveLoc] = useState<ActiveLocation>({
     lat: 18.52, lon: 73.85, alt: 50, city: 'Pune', country: 'India', source: 'Auto IP'
@@ -38,17 +48,13 @@ export function App() {
   const [cityQuery, setCityQuery] = useState<string>('');
   const [searchErr, setSearchErr] = useState<string>('');
 
-  // Simulator states
   const [sim, setSim] = useState({
     temp: 26, dpt: 15, wspd: 12, wdir: 180, slp: 1012, precip: 10, uv: 5, vis: 12, cloud: 'clear'
   });
   const [simPred, setSimPred] = useState<{ predicted_weather: string; confidence_score: number; class_probabilities: Record<string, number>; ml_suite?: DashboardData['ml_suite'] } | null>(null);
 
-  // Hugging Face TimesFM 3.0 state
   const [timesfm, setTimesfm] = useState<TimesFMResult | null>(null);
   const [loadingTf, setLoadingTf] = useState<boolean>(false);
-
-  // Analytics state
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [nowClock, setNowClock] = useState<string>(new Date().toLocaleTimeString());
   const [lastSynced, setLastSynced] = useState<string>('--:--:--');
@@ -168,20 +174,16 @@ export function App() {
     fetch('/api/analytics').then((r) => (r.ok ? r.json() : null)).then((d) => d && setAnalytics(d));
   }, []);
 
-  // Real-time ticking clock (1s) and live auto-sync (60s)
   useEffect(() => {
     const tClock = setInterval(() => setNowClock(new Date().toLocaleTimeString()), 1000);
     return () => clearInterval(tClock);
   }, []);
 
   useEffect(() => {
-    const tSync = setInterval(() => {
-      loadDashboard(activeLoc);
-    }, 60000);
+    const tSync = setInterval(() => loadDashboard(activeLoc), 60000);
     return () => clearInterval(tSync);
   }, [activeLoc]);
 
-  // Live Simulator inference on slider change
   useEffect(() => {
     if (page !== 'simulator') return;
     const controller = new AbortController();
@@ -215,18 +217,21 @@ export function App() {
     { id: 'rubric', label: 'Exam Rubric', icon: <GraduationCap className="w-4 h-4" /> },
   ];
 
+  const cardCls = 'bg-[var(--bg-card)] border border-[var(--border-card)] rounded-2xl shadow-[var(--shadow-card)]';
+  const subCls = 'bg-[var(--bg-sub)] border border-[var(--border-card)] rounded-xl';
+
   return (
-    <div className="min-h-screen bg-[#0B0D12] text-gray-100">
+    <div className="min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)] transition-colors duration-200">
       <div className="w-full px-4 lg:px-6 py-4 space-y-4">
         {/* TOP HEADER & SEARCH BAR */}
-        <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-white/10">
+        <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-[var(--border-card)]">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
-              <Sun className="w-5 h-5 text-amber-400" />
+              <Sun className="w-5 h-5 text-amber-500" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-white leading-tight">SkyCast ML</h1>
-              <p className="text-xs text-gray-400">
+              <h1 className="text-lg font-bold tracking-tight text-[var(--text-primary)] leading-tight">SkyCast ML</h1>
+              <p className="text-xs text-[var(--text-muted)]">
                 {todayLabel} • {nowClock} • {activeLoc.city}, {activeLoc.country}
               </p>
             </div>
@@ -234,13 +239,13 @@ export function App() {
 
           <form onSubmit={handleSearch} className="flex flex-1 max-w-md items-center gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={cityQuery}
                 onChange={(e) => setCityQuery(e.target.value)}
                 placeholder="Search any city worldwide (Pune, London, Tokyo)..."
-                className="w-full bg-[#151821] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-500"
+                className="w-full bg-[var(--bg-card)] border border-[var(--border-card)] rounded-xl pl-9 pr-3 py-2 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-amber-500"
               />
             </div>
             <button type="submit" className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-semibold text-xs cursor-pointer transition">
@@ -248,30 +253,38 @@ export function App() {
             </button>
           </form>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={detectBrowserGps}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#151821] border border-amber-500/30 text-amber-300 hover:bg-amber-500/15 text-xs font-semibold cursor-pointer transition"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-amber-500/40 text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 text-xs font-semibold cursor-pointer transition"
             >
               <Navigation className="w-3.5 h-3.5" /> My GPS
             </button>
             <button
               onClick={detectAutoIp}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#151821] border border-white/10 text-gray-200 hover:border-white/30 text-xs font-semibold cursor-pointer transition"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-xs font-semibold cursor-pointer transition"
             >
               <MapPin className="w-3.5 h-3.5" /> Auto IP
             </button>
             <button
               onClick={() => loadDashboard(activeLoc)}
-              title={`Last synced at ${lastSynced} (Auto-syncs every 60s)`}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 text-xs font-semibold cursor-pointer transition"
+              title={`Last synced at ${lastSynced}`}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 text-xs font-semibold cursor-pointer transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingDash ? 'animate-spin' : ''}`} /> Live
+            </button>
+            <button
+              onClick={() => setIsDark((d) => !d)}
+              title="Toggle Light / Dark Theme"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-card)] text-[var(--text-primary)] hover:border-amber-500/50 text-xs font-semibold cursor-pointer transition"
+            >
+              {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-slate-700" />}
+              {isDark ? 'Light' : 'Dark'}
             </button>
           </div>
         </header>
 
-        {searchErr && <div className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">{searchErr}</div>}
+        {searchErr && <div className="text-xs text-amber-600 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">{searchErr}</div>}
 
         {/* PROPER HORIZONTAL MENU BAR */}
         <nav className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -283,8 +296,8 @@ export function App() {
                 onClick={() => setPage(item.id)}
                 className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   active
-                    ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/20'
-                    : 'bg-[#151821] text-gray-300 border border-white/10 hover:border-amber-500/40 hover:text-amber-300'
+                    ? 'bg-amber-500 text-black shadow-md shadow-amber-500/20'
+                    : 'bg-[var(--bg-card)] text-[var(--text-secondary)] border border-[var(--border-card)] hover:border-amber-500/40 hover:text-amber-500'
                 }`}
               >
                 {item.icon} {item.label}
@@ -294,27 +307,26 @@ export function App() {
         </nav>
 
         {/* ================================================================ */}
-        {/* PAGE 1: ML-FIRST DARK BENTO DASHBOARD */}
+        {/* PAGE 1: ML-FIRST ADAPTIVE BENTO DASHBOARD */}
         {/* ================================================================ */}
         {page === 'dashboard' && (
           loadingDash && !dash ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-pulse">
-              <div className="lg:col-span-4 h-72 bg-[#151821] rounded-2xl" />
-              <div className="lg:col-span-8 h-72 bg-[#151821] rounded-2xl" />
+              <div className={`lg:col-span-4 h-72 ${cardCls}`} />
+              <div className={`lg:col-span-8 h-72 ${cardCls}`} />
             </div>
           ) : dash && (
             <div className="space-y-4">
               {/* SECTION 1 (IN FOCUS): CORE MACHINE LEARNING MODELS */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                {/* Primary ML Classifier Hero Card */}
-                <div className="lg:col-span-4 bg-[#151821] border border-amber-500/35 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                <div className={`lg:col-span-4 ${cardCls} border-amber-500/40 p-5 flex flex-col justify-between space-y-4`}>
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Primary ML Classifier</span>
-                      <h2 className="text-xl font-bold text-white mt-0.5">{dash.location.city}, {dash.location.country}</h2>
-                      <p className="text-xs text-gray-400">Random Forest (60k WEATHER-5K Trained)</p>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-500">Primary ML Classifier</span>
+                      <h2 className="text-xl font-bold text-[var(--text-primary)] mt-0.5">{dash.location.city}, {dash.location.country}</h2>
+                      <p className="text-xs text-[var(--text-muted)]">Random Forest (60k WEATHER-5K Trained)</p>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
                       ● LIVE ML
                     </span>
                   </div>
@@ -323,25 +335,24 @@ export function App() {
                     <div className="flex items-center gap-3">
                       <WeatherIcon cat={dash.ai.predicted} className="w-12 h-12" />
                       <div>
-                        <div className="text-3xl font-extrabold text-white tracking-tight">{dash.ai.predicted.toUpperCase()}</div>
-                        <div className="text-xs text-gray-400">Temp: {Math.round(dash.current.temp)}°C • RH: {dash.current.humidity}%</div>
+                        <div className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">{dash.ai.predicted.toUpperCase()}</div>
+                        <div className="text-xs text-[var(--text-muted)]">Temp: {Math.round(dash.current.temp)}°C • RH: {dash.current.humidity}%</div>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-2xl font-bold text-emerald-400">{dash.ai.confidence}%</div>
-                      <div className="text-[11px] text-gray-400">Confidence</div>
+                      <div className="text-2xl font-bold text-emerald-500">{dash.ai.confidence}%</div>
+                      <div className="text-[11px] text-[var(--text-muted)]">Confidence</div>
                     </div>
                   </div>
 
-                  {/* Live Class Probability Distribution */}
-                  <div className="space-y-1.5 pt-2 border-t border-white/10">
+                  <div className="space-y-1.5 pt-2 border-t border-[var(--border-card)]">
                     {Object.entries(dash.ai.probabilities).map(([cls, prob]) => (
                       <div key={cls} className="space-y-0.5">
                         <div className="flex justify-between text-[11px]">
-                          <span className="text-gray-300">{cls}</span>
-                          <span className="text-gray-400 font-medium">{(prob * 100).toFixed(1)}%</span>
+                          <span className="text-[var(--text-secondary)]">{cls}</span>
+                          <span className="text-[var(--text-muted)] font-medium">{(prob * 100).toFixed(1)}%</span>
                         </div>
-                        <div className="w-full h-1.5 bg-[#0B0D12] rounded-full overflow-hidden">
+                        <div className="w-full h-1.5 bg-[var(--bg-sub)] rounded-full overflow-hidden">
                           <div className="h-full bg-amber-500 rounded-full" style={{ width: `${prob * 100}%` }} />
                         </div>
                       </div>
@@ -349,29 +360,27 @@ export function App() {
                   </div>
                 </div>
 
-                {/* Right Top: 5-Model ML Ensemble + Explainable ML (XAI) + TimesFM 3.0 */}
                 <div className="lg:col-span-8 space-y-4">
                   {dash.ml_suite && (
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                      {/* 5-Model ML Ensemble Consensus */}
-                      <div className="lg:col-span-7 bg-[#151821] border border-white/10 rounded-2xl p-4 space-y-3">
+                      <div className={`lg:col-span-7 ${cardCls} p-4 space-y-3`}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <h3 className="text-sm font-bold text-white">5-Model ML Ensemble Voting</h3>
-                            <p className="text-[11px] text-gray-400">Real-Time Parallel Inference (µs Latency)</p>
+                            <h3 className="text-sm font-bold text-[var(--text-primary)]">5-Model ML Ensemble Voting</h3>
+                            <p className="text-[11px] text-[var(--text-muted)]">Real-Time Parallel Inference</p>
                           </div>
-                          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
                             {dash.ml_suite.consensus}
                           </span>
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                           {dash.ml_suite.ensemble.map((m) => (
-                            <div key={m.model} className="bg-[#0B0D12] border border-white/10 rounded-xl p-2.5 flex flex-col justify-between">
-                              <div className="text-[11px] font-semibold text-gray-300 truncate" title={m.model}>{m.model}</div>
-                              <div className="text-sm font-bold text-amber-400 mt-1">{m.prediction}</div>
-                              <div className="flex justify-between gap-1 text-[10px] text-gray-400 mt-1">
+                            <div key={m.model} className={`${subCls} p-2.5 flex flex-col justify-between`}>
+                              <div className="text-[11px] font-semibold text-[var(--text-secondary)] truncate" title={m.model}>{m.model}</div>
+                              <div className="text-sm font-bold text-amber-500 mt-1">{m.prediction}</div>
+                              <div className="flex justify-between gap-1 text-[10px] text-[var(--text-muted)] mt-1">
                                 <span>{m.confidence}%</span>
-                                <span className="text-emerald-400">
+                                <span className="text-emerald-500 font-medium">
                                   {m.latency_us >= 1000 ? `${(m.latency_us / 1000).toFixed(1)}ms` : `${m.latency_us}µs`}
                                 </span>
                               </div>
@@ -380,11 +389,10 @@ export function App() {
                         </div>
                       </div>
 
-                      {/* Explainable ML (XAI) Feature Attribution & Drift */}
-                      <div className="lg:col-span-5 bg-[#151821] border border-white/10 rounded-2xl p-4 space-y-2.5">
+                      <div className={`lg:col-span-5 ${cardCls} p-4 space-y-2.5`}>
                         <div className="flex items-center justify-between">
-                          <h3 className="text-sm font-bold text-white">Explainable ML (XAI)</h3>
-                          <span className="text-[10px] font-semibold text-emerald-400">
+                          <h3 className="text-sm font-bold text-[var(--text-primary)]">Explainable ML (XAI)</h3>
+                          <span className="text-[10px] font-semibold text-emerald-500">
                             {dash.ml_suite.drift.status} (|z|={dash.ml_suite.drift.max_z})
                           </span>
                         </div>
@@ -392,10 +400,10 @@ export function App() {
                           {dash.ml_suite.xai_features.slice(0, 5).map((f) => (
                             <div key={f.feature} className="space-y-0.5">
                               <div className="flex justify-between text-[11px]">
-                                <span className="text-gray-300">{f.feature} <span className="text-gray-500">(z={f.z_score})</span></span>
-                                <span className="text-amber-400 font-semibold">{f.contribution_pct}%</span>
+                                <span className="text-[var(--text-secondary)]">{f.feature} <span className="text-[var(--text-muted)]">(z={f.z_score})</span></span>
+                                <span className="text-amber-500 font-semibold">{f.contribution_pct}%</span>
                               </div>
-                              <div className="w-full h-1.5 bg-[#0B0D12] rounded-full overflow-hidden">
+                              <div className="w-full h-1.5 bg-[var(--bg-sub)] rounded-full overflow-hidden">
                                 <div className="h-full bg-amber-500 rounded-full" style={{ width: `${Math.min(100, f.contribution_pct * 2.2)}%` }} />
                               </div>
                             </div>
@@ -405,63 +413,61 @@ export function App() {
                     </div>
                   )}
 
-                  {/* ML Regressors + Unsupervised ML (K-Means & Isolation Forest) */}
                   {dash.ml_suite?.regressors && dash.ml_suite?.unsupervised && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="bg-[#151821] border border-white/10 rounded-2xl p-4 space-y-2.5">
+                      <div className={`${cardCls} p-4 space-y-2.5`}>
                         <div className="flex items-center justify-between">
-                          <h3 className="text-xs font-bold text-white">ML Multi-Horizon Regressors (RandomForest)</h3>
-                          <span className="text-[10px] text-emerald-400 font-semibold">R² = 0.988</span>
+                          <h3 className="text-xs font-bold text-[var(--text-primary)]">ML Multi-Horizon Regressors (RandomForest)</h3>
+                          <span className="text-[10px] text-emerald-500 font-semibold">R² = 0.988</span>
                         </div>
                         <div className="grid grid-cols-3 gap-2 text-center">
-                          <div className="bg-[#0B0D12] rounded-xl p-2">
-                            <div className="text-[10px] text-gray-400">+24h Temp</div>
-                            <div className="text-sm font-bold text-amber-400">{dash.ml_suite.regressors.temp_24h}°C</div>
+                          <div className={`${subCls} p-2`}>
+                            <div className="text-[10px] text-[var(--text-muted)]">+24h Temp</div>
+                            <div className="text-sm font-bold text-amber-500">{dash.ml_suite.regressors.temp_24h}°C</div>
                           </div>
-                          <div className="bg-[#0B0D12] rounded-xl p-2">
-                            <div className="text-[10px] text-gray-400">+72h Temp</div>
-                            <div className="text-sm font-bold text-amber-400">{dash.ml_suite.regressors.temp_72h}°C</div>
+                          <div className={`${subCls} p-2`}>
+                            <div className="text-[10px] text-[var(--text-muted)]">+72h Temp</div>
+                            <div className="text-sm font-bold text-amber-500">{dash.ml_suite.regressors.temp_72h}°C</div>
                           </div>
-                          <div className="bg-[#0B0D12] rounded-xl p-2">
-                            <div className="text-[10px] text-gray-400">+24h Pressure</div>
-                            <div className="text-sm font-bold text-sky-400">{dash.ml_suite.regressors.slp_24h} hPa</div>
+                          <div className={`${subCls} p-2`}>
+                            <div className="text-[10px] text-[var(--text-muted)]">+24h Pressure</div>
+                            <div className="text-sm font-bold text-sky-500">{dash.ml_suite.regressors.slp_24h} hPa</div>
                           </div>
                         </div>
                       </div>
 
-                      <div className="bg-[#151821] border border-white/10 rounded-2xl p-4 space-y-2.5">
+                      <div className={`${cardCls} p-4 space-y-2.5`}>
                         <div className="flex items-center justify-between">
-                          <h3 className="text-xs font-bold text-white">Unsupervised ML (K-Means &amp; Isolation Forest)</h3>
-                          <span className="text-[10px] text-emerald-400 font-semibold">{dash.ml_suite.unsupervised.anomaly_status}</span>
+                          <h3 className="text-xs font-bold text-[var(--text-primary)]">Unsupervised ML (K-Means &amp; Isolation Forest)</h3>
+                          <span className="text-[10px] text-emerald-500 font-semibold">{dash.ml_suite.unsupervised.anomaly_status}</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
-                          <div className="bg-[#0B0D12] rounded-xl p-2">
-                            <div className="text-[10px] text-gray-400">K-Means Regime</div>
-                            <div className="text-xs font-bold text-white truncate">{dash.ml_suite.unsupervised.cluster_label}</div>
+                          <div className={`${subCls} p-2`}>
+                            <div className="text-[10px] text-[var(--text-muted)]">K-Means Regime</div>
+                            <div className="text-xs font-bold text-[var(--text-primary)] truncate">{dash.ml_suite.unsupervised.cluster_label}</div>
                           </div>
-                          <div className="bg-[#0B0D12] rounded-xl p-2">
-                            <div className="text-[10px] text-gray-400">Centroid Dist / Anomaly</div>
-                            <div className="text-xs font-bold text-amber-400">d={dash.ml_suite.unsupervised.centroid_distance} • s={dash.ml_suite.unsupervised.anomaly_score}</div>
+                          <div className={`${subCls} p-2`}>
+                            <div className="text-[10px] text-[var(--text-muted)]">Centroid Dist / Anomaly</div>
+                            <div className="text-xs font-bold text-amber-500">d={dash.ml_suite.unsupervised.centroid_distance} • s={dash.ml_suite.unsupervised.anomaly_score}</div>
                           </div>
                         </div>
                       </div>
                     </div>
                   )}
 
-                  {/* TimesFM 3.0 Time-Series Model */}
-                  <div className="bg-[#151821] border border-white/10 rounded-2xl p-4 space-y-3">
+                  <div className={`${cardCls} p-4 space-y-3`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Cpu className="w-4 h-4 text-amber-400" />
+                        <Cpu className="w-4 h-4 text-amber-500" />
                         <div>
-                          <span className="text-xs font-bold text-white">TimesFM 3.0 Time-Series ML Model (1.23 GB)</span>
-                          <span className="text-[11px] text-gray-400 ml-2">• Zero-Shot 24h Quantile Forecast</span>
+                          <span className="text-xs font-bold text-[var(--text-primary)]">TimesFM 3.0 Time-Series ML Model (1.23 GB)</span>
+                          <span className="text-[11px] text-[var(--text-muted)] ml-2">• Zero-Shot 24h Quantile Forecast</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => setPage('simulator')}
-                          className="px-3 py-1.5 rounded-lg bg-[#0B0D12] border border-white/10 text-gray-300 hover:text-white text-[11px] font-semibold cursor-pointer transition"
+                          className={`px-3 py-1.5 rounded-lg ${subCls} text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-semibold cursor-pointer transition`}
                         >
                           Open ML Lab
                         </button>
@@ -476,9 +482,9 @@ export function App() {
                     </div>
                     {timesfm && (
                       <div>
-                        <div className="flex gap-4 text-[11px] text-gray-400 mb-1">
-                          <span className="text-amber-400">━━ TimesFM 3.0 (MAE {timesfm.mae_vs_nwp}°C)</span>
-                          <span className="text-sky-400">┄┄ Observed Trajectory</span>
+                        <div className="flex gap-4 text-[11px] text-[var(--text-muted)] mb-1">
+                          <span className="text-amber-500 font-medium">━━ TimesFM 3.0 (MAE {timesfm.mae_vs_nwp}°C)</span>
+                          <span className="text-sky-500 font-medium">┄┄ Observed Trajectory</span>
                         </div>
                         <TimesFmChartSvg series={timesfm.series} />
                       </div>
@@ -488,19 +494,22 @@ export function App() {
               </div>
 
               {/* SECTION 2 (SUPPORTING FEATURES): SURFACE TELEMETRY & 7-DAY OBSERVATIONS */}
-              <div className="flex items-center justify-between pt-2 border-t border-white/10">
-                <h3 className="text-sm font-bold text-gray-200">Surface Telemetry &amp; 7-Day Observations</h3>
-                <span className="text-[11px] text-emerald-400 font-medium">● Synced: {lastSynced}</span>
+              <div className="flex items-center justify-between pt-2 border-t border-[var(--border-card)]">
+                <h3 className="text-sm font-bold text-[var(--text-secondary)]">Surface Telemetry &amp; 7-Day Observations</h3>
+                <span className="text-[11px] text-emerald-500 font-medium">● Synced: {lastSynced}</span>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div className="lg:col-span-4 space-y-3">
-                  <div className="bg-[#151821] border border-white/10 rounded-2xl p-4">
-                    <div className="text-xs font-semibold text-gray-300 mb-1">Diurnal Temperature Curve</div>
+                  <div className={`${cardCls} p-4`}>
+                    <div className="text-xs font-semibold text-[var(--text-secondary)] mb-1">Diurnal Temperature Curve</div>
                     <TempCurveSvg temps={dash.diurnal} />
                   </div>
-                  <div className="bg-gradient-to-br from-slate-800/80 via-slate-900 to-indigo-950 border border-sky-400/20 rounded-2xl p-4 flex items-center justify-between gap-3">
-                    <div className="text-xs font-semibold text-gray-200">28 Global Stations Live Radar</div>
+                  <div
+                    style={{ background: 'var(--bg-promo)' }}
+                    className="border border-sky-400/30 rounded-2xl p-4 flex items-center justify-between gap-3"
+                  >
+                    <div className="text-xs font-semibold text-[var(--text-primary)]">28 Global Stations Live Radar</div>
                     <button
                       onClick={() => setPage('map')}
                       className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs cursor-pointer transition"
@@ -511,64 +520,64 @@ export function App() {
                 </div>
 
                 <div className="lg:col-span-8 space-y-3">
-                  {/* 7-Day Forecast Strip */}
                   <div className="grid grid-cols-7 gap-2">
                     {dash.daily.map((d, idx) => (
                       <div
                         key={d.date}
                         className={`rounded-2xl p-2.5 text-center flex flex-col items-center justify-between h-28 border ${
-                          idx === 0 ? 'bg-[#1C212E] border-amber-500/50' : 'bg-[#151821] border-white/10'
+                          idx === 0
+                            ? 'bg-[var(--bg-card-hover)] border-amber-500/60 shadow-sm'
+                            : 'bg-[var(--bg-card)] border-[var(--border-card)]'
                         }`}
                       >
-                        <span className="text-xs font-semibold text-gray-400">{d.day}</span>
+                        <span className="text-xs font-semibold text-[var(--text-muted)]">{d.day}</span>
                         <WeatherIcon cat={d.category} className="w-7 h-7" />
-                        <span className="text-sm font-bold text-white">{d.temp_max}°</span>
+                        <span className="text-sm font-bold text-[var(--text-primary)]">{d.temp_max}°</span>
                       </div>
                     ))}
                   </div>
 
-                  {/* Compact Telemetry Grid */}
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                    <div className="bg-[#151821] border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between h-24">
-                      <div className="flex justify-between text-xs font-semibold text-gray-300"><span>Wind</span><Wind className="w-4 h-4 text-amber-400" /></div>
+                    <div className={`${cardCls} p-3.5 flex flex-col justify-between h-24`}>
+                      <div className="flex justify-between text-xs font-semibold text-[var(--text-secondary)]"><span>Wind</span><Wind className="w-4 h-4 text-amber-500" /></div>
                       <div className="flex justify-between items-baseline">
-                        <span className="text-xl font-bold text-white">{dash.current.wind_speed} <span className="text-xs text-gray-400 font-normal">km/h</span></span>
-                        <span className="text-[11px] text-gray-400">Gusts {dash.current.wind_gusts}</span>
+                        <span className="text-xl font-bold text-[var(--text-primary)]">{dash.current.wind_speed} <span className="text-xs text-[var(--text-muted)] font-normal">km/h</span></span>
+                        <span className="text-[11px] text-[var(--text-muted)]">Gusts {dash.current.wind_gusts}</span>
                       </div>
                     </div>
-                    <div className="bg-[#151821] border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between h-24">
-                      <div className="text-xs font-semibold text-gray-300">UV &amp; Solar</div>
+                    <div className={`${cardCls} p-3.5 flex flex-col justify-between h-24`}>
+                      <div className="text-xs font-semibold text-[var(--text-secondary)]">UV &amp; Solar</div>
                       <div className="flex justify-between items-baseline">
-                        <span className="text-xl font-bold text-amber-400">{dash.current.uv} <span className="text-xs text-gray-400 font-normal">UV</span></span>
-                        <span className="text-[11px] text-gray-400">{formatTime12(dash.current.sunrise)} / {formatTime12(dash.current.sunset)}</span>
+                        <span className="text-xl font-bold text-amber-500">{dash.current.uv} <span className="text-xs text-[var(--text-muted)] font-normal">UV</span></span>
+                        <span className="text-[11px] text-[var(--text-muted)]">{formatTime12(dash.current.sunrise)} / {formatTime12(dash.current.sunset)}</span>
                       </div>
                     </div>
-                    <div className="bg-[#151821] border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between h-24">
-                      <div className="text-xs font-semibold text-gray-300">Humidity &amp; Dew</div>
+                    <div className={`${cardCls} p-3.5 flex flex-col justify-between h-24`}>
+                      <div className="text-xs font-semibold text-[var(--text-secondary)]">Humidity &amp; Dew</div>
                       <div className="flex justify-between items-baseline">
-                        <span className="text-xl font-bold text-sky-400">{dash.current.humidity}%</span>
-                        <span className="text-[11px] text-gray-400">Dew {Math.round(dash.current.dewpoint)}°</span>
+                        <span className="text-xl font-bold text-sky-500">{dash.current.humidity}%</span>
+                        <span className="text-[11px] text-[var(--text-muted)]">Dew {Math.round(dash.current.dewpoint)}°</span>
                       </div>
                     </div>
-                    <div className="bg-[#151821] border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between h-24">
-                      <div className="text-xs font-semibold text-gray-300">Visibility</div>
+                    <div className={`${cardCls} p-3.5 flex flex-col justify-between h-24`}>
+                      <div className="text-xs font-semibold text-[var(--text-secondary)]">Visibility</div>
                       <div className="flex justify-between items-baseline">
-                        <span className="text-xl font-bold text-white">{dash.current.visibility} km</span>
-                        <span className="text-[11px] text-gray-400">{dash.current.visibility >= 10 ? 'Clear' : 'Haze'}</span>
+                        <span className="text-xl font-bold text-[var(--text-primary)]">{dash.current.visibility} km</span>
+                        <span className="text-[11px] text-[var(--text-muted)]">{dash.current.visibility >= 10 ? 'Clear' : 'Haze'}</span>
                       </div>
                     </div>
-                    <div className="bg-[#151821] border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between h-24">
-                      <div className="text-xs font-semibold text-gray-300">Feels Like</div>
+                    <div className={`${cardCls} p-3.5 flex flex-col justify-between h-24`}>
+                      <div className="text-xs font-semibold text-[var(--text-secondary)]">Feels Like</div>
                       <div className="flex justify-between items-baseline">
-                        <span className="text-xl font-bold text-white">{Math.round(dash.current.feels_like)}°C</span>
-                        <span className="text-[11px] text-gray-400">{dash.current.wmo_desc}</span>
+                        <span className="text-xl font-bold text-[var(--text-primary)]">{Math.round(dash.current.feels_like)}°C</span>
+                        <span className="text-[11px] text-[var(--text-muted)]">{dash.current.wmo_desc}</span>
                       </div>
                     </div>
-                    <div className="bg-[#151821] border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between h-24">
-                      <div className="text-xs font-semibold text-gray-300">Pressure</div>
+                    <div className={`${cardCls} p-3.5 flex flex-col justify-between h-24`}>
+                      <div className="text-xs font-semibold text-[var(--text-secondary)]">Pressure</div>
                       <div className="flex justify-between items-baseline">
-                        <span className="text-xl font-bold text-emerald-400">{dash.current.pressure}</span>
-                        <span className="text-[11px] text-gray-400">hPa</span>
+                        <span className="text-xl font-bold text-emerald-500">{dash.current.pressure}</span>
+                        <span className="text-[11px] text-[var(--text-muted)]">hPa</span>
                       </div>
                     </div>
                   </div>
@@ -588,6 +597,7 @@ export function App() {
             onRefresh={() => loadGlobalStations(true)}
             activeLoc={activeLoc}
             activeDash={dash}
+            isDark={isDark}
             onSelectStation={(loc) => {
               setActiveLoc(loc);
               loadDashboard(loc);
@@ -596,87 +606,89 @@ export function App() {
         )}
 
         {/* ================================================================ */}
-        {/* PAGE 3: AI SIMULATOR + HUGGING FACE TIMESFM 3.0 (1.23 GB) */}
+        {/* PAGE 3: ML MODEL LAB */}
         {/* ================================================================ */}
         {page === 'simulator' && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="bg-[#151821] border border-white/10 rounded-2xl p-5 space-y-3">
-                <h2 className="text-base font-bold text-white">Telemetry Controls • {activeLoc.city}</h2>
+              <div className={`${cardCls} p-5 space-y-3`}>
+                <h2 className="text-base font-bold text-[var(--text-primary)]">Telemetry Controls • {activeLoc.city}</h2>
                 <div className="grid grid-cols-2 gap-4 text-xs">
                   <label className="space-y-1">
-                    <div className="flex justify-between"><span>Temp (°C)</span><span className="text-amber-400 font-bold">{sim.temp}</span></div>
+                    <div className="flex justify-between"><span>Temp (°C)</span><span className="text-amber-500 font-bold">{sim.temp}</span></div>
                     <input type="range" min={-35} max={50} step={0.5} value={sim.temp} onChange={(e) => setSim({ ...sim, temp: +e.target.value })} className="w-full accent-amber-500" />
                   </label>
                   <label className="space-y-1">
-                    <div className="flex justify-between"><span>Dewpoint (°C)</span><span className="text-amber-400 font-bold">{sim.dpt}</span></div>
+                    <div className="flex justify-between"><span>Dewpoint (°C)</span><span className="text-amber-500 font-bold">{sim.dpt}</span></div>
                     <input type="range" min={-40} max={35} step={0.5} value={sim.dpt} onChange={(e) => setSim({ ...sim, dpt: +e.target.value })} className="w-full accent-amber-500" />
                   </label>
                   <label className="space-y-1">
-                    <div className="flex justify-between"><span>Wind (km/h)</span><span className="text-amber-400 font-bold">{sim.wspd}</span></div>
+                    <div className="flex justify-between"><span>Wind (km/h)</span><span className="text-amber-500 font-bold">{sim.wspd}</span></div>
                     <input type="range" min={0} max={50} step={0.5} value={sim.wspd} onChange={(e) => setSim({ ...sim, wspd: +e.target.value })} className="w-full accent-amber-500" />
                   </label>
                   <label className="space-y-1">
-                    <div className="flex justify-between"><span>Pressure (hPa)</span><span className="text-amber-400 font-bold">{sim.slp}</span></div>
+                    <div className="flex justify-between"><span>Pressure (hPa)</span><span className="text-amber-500 font-bold">{sim.slp}</span></div>
                     <input type="range" min={750} max={1050} step={1} value={sim.slp} onChange={(e) => setSim({ ...sim, slp: +e.target.value })} className="w-full accent-amber-500" />
                   </label>
                   <label className="space-y-1">
-                    <div className="flex justify-between"><span>Precipitation (%)</span><span className="text-amber-400 font-bold">{sim.precip}</span></div>
+                    <div className="flex justify-between"><span>Precipitation (%)</span><span className="text-amber-500 font-bold">{sim.precip}</span></div>
                     <input type="range" min={0} max={100} step={1} value={sim.precip} onChange={(e) => setSim({ ...sim, precip: +e.target.value })} className="w-full accent-amber-500" />
                   </label>
                   <label className="space-y-1">
-                    <div className="flex justify-between"><span>UV Index</span><span className="text-amber-400 font-bold">{sim.uv}</span></div>
+                    <div className="flex justify-between"><span>UV Index</span><span className="text-amber-500 font-bold">{sim.uv}</span></div>
                     <input type="range" min={0} max={14} step={1} value={sim.uv} onChange={(e) => setSim({ ...sim, uv: +e.target.value })} className="w-full accent-amber-500" />
                   </label>
                   <label className="space-y-1">
-                    <div className="flex justify-between"><span>Visibility (km)</span><span className="text-amber-400 font-bold">{sim.vis}</span></div>
+                    <div className="flex justify-between"><span>Visibility (km)</span><span className="text-amber-500 font-bold">{sim.vis}</span></div>
                     <input type="range" min={0} max={20} step={0.5} value={sim.vis} onChange={(e) => setSim({ ...sim, vis: +e.target.value })} className="w-full accent-amber-500" />
                   </label>
                   <label className="space-y-1">
                     <span>Cloud Cover</span>
-                    <select value={sim.cloud} onChange={(e) => setSim({ ...sim, cloud: e.target.value })} className="w-full bg-[#0B0D12] border border-white/10 rounded-lg px-2 py-1.5 text-white">
+                    <select value={sim.cloud} onChange={(e) => setSim({ ...sim, cloud: e.target.value })} className="w-full bg-[var(--bg-sub)] border border-[var(--border-card)] rounded-lg px-2 py-1.5 text-[var(--text-primary)]">
                       {['clear', 'partly cloudy', 'cloudy', 'overcast'].map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </label>
                 </div>
               </div>
 
-              <div className="bg-[#151821] border border-white/10 rounded-2xl p-5 space-y-4">
+              <div className={`${cardCls} p-5 space-y-4`}>
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-xs text-gray-400">Real-Time Random Forest Inference</div>
-                    <div className="text-3xl font-bold text-amber-400 mt-1">{simPred?.predicted_weather || '--'}</div>
+                    <div className="text-xs text-[var(--text-muted)]">Real-Time Random Forest Inference</div>
+                    <div className="text-3xl font-bold text-amber-500 mt-1">{simPred?.predicted_weather || '--'}</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-3xl font-bold text-emerald-400">{simPred ? `${(simPred.confidence_score * 100).toFixed(1)}%` : '--'}</div>
-                    <div className="text-xs text-gray-400">Confidence</div>
+                    <div className="text-3xl font-bold text-emerald-500">{simPred ? `${(simPred.confidence_score * 100).toFixed(1)}%` : '--'}</div>
+                    <div className="text-xs text-[var(--text-muted)]">Confidence</div>
                   </div>
                 </div>
                 <div className="space-y-2.5 pt-2">
                   {simPred && Object.entries(simPred.class_probabilities).map(([cls, prob]) => (
                     <div key={cls} className="space-y-1">
                       <div className="flex justify-between text-xs">
-                        <span className="text-gray-300">{cls}</span>
-                        <span className="text-gray-400">{(prob * 100).toFixed(1)}%</span>
+                        <span className="text-[var(--text-secondary)]">{cls}</span>
+                        <span className="text-[var(--text-muted)]">{(prob * 100).toFixed(1)}%</span>
                       </div>
-                      <div className="w-full h-2 bg-[#0B0D12] rounded-full overflow-hidden">
+                      <div className="w-full h-2 bg-[var(--bg-sub)] rounded-full overflow-hidden">
                         <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${prob * 100}%` }} />
                       </div>
                     </div>
                   ))}
                 </div>
                 {simPred?.ml_suite && (
-                  <div className="pt-3 border-t border-white/10 space-y-2">
-                    <div className="flex justify-between text-xs font-bold text-white">
+                  <div className="pt-3 border-t border-[var(--border-card)] space-y-2">
+                    <div className="flex justify-between text-xs font-bold text-[var(--text-primary)]">
                       <span>5-Model ML Consensus</span>
-                      <span className="text-amber-400">{simPred.ml_suite.consensus}</span>
+                      <span className="text-amber-500">{simPred.ml_suite.consensus}</span>
                     </div>
                     <div className="grid grid-cols-5 gap-1.5 text-center">
                       {simPred.ml_suite.ensemble.map((m) => (
-                        <div key={m.model} className="bg-[#0B0D12] rounded-lg p-1.5">
-                          <div className="text-[10px] text-gray-400 truncate">{m.model.split(' ')[0]}</div>
-                          <div className="text-xs font-bold text-white">{m.prediction}</div>
-                          <div className="text-[10px] text-emerald-400">{m.latency_us}µs</div>
+                        <div key={m.model} className={`${subCls} p-1.5`}>
+                          <div className="text-[10px] text-[var(--text-muted)] truncate">{m.model.split(' ')[0]}</div>
+                          <div className="text-xs font-bold text-[var(--text-primary)]">{m.prediction}</div>
+                          <div className="text-[10px] text-emerald-500">
+                            {m.latency_us >= 1000 ? `${(m.latency_us / 1000).toFixed(1)}ms` : `${m.latency_us}µs`}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -685,14 +697,13 @@ export function App() {
               </div>
             </div>
 
-            {/* Hugging Face TimesFM 3.0 Panel */}
-            <div className="bg-[#151821] border border-white/10 rounded-2xl p-5 space-y-4">
+            <div className={`${cardCls} p-5 space-y-4`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <Cpu className="w-5 h-5 text-amber-400" />
+                  <Cpu className="w-5 h-5 text-amber-500" />
                   <div>
-                    <h3 className="text-sm font-bold text-white">TimesFM 3.0 Time-Series ML Model (1.23 GB)</h3>
-                    <p className="text-xs text-gray-400">Zero-shot 24h forecast on past 168h telemetry for {activeLoc.city}</p>
+                    <h3 className="text-sm font-bold text-[var(--text-primary)]">TimesFM 3.0 Time-Series ML Model (1.23 GB)</h3>
+                    <p className="text-xs text-[var(--text-muted)]">Zero-shot 24h forecast on past 168h telemetry for {activeLoc.city}</p>
                   </div>
                 </div>
                 <button
@@ -707,23 +718,23 @@ export function App() {
               {timesfm && (
                 <div className="space-y-3">
                   <div className="grid grid-cols-3 gap-3 text-center">
-                    <div className="bg-[#0B0D12] rounded-xl p-3">
-                      <div className="text-xs text-gray-400">Model & Device</div>
-                      <div className="text-sm font-bold text-white mt-0.5">TimesFM 3.0 ({timesfm.device.toUpperCase()})</div>
+                    <div className={`${subCls} p-3`}>
+                      <div className="text-xs text-[var(--text-muted)]">Model & Device</div>
+                      <div className="text-sm font-bold text-[var(--text-primary)] mt-0.5">TimesFM 3.0 ({timesfm.device.toUpperCase()})</div>
                     </div>
-                    <div className="bg-[#0B0D12] rounded-xl p-3">
-                      <div className="text-xs text-gray-400">Context Window</div>
-                      <div className="text-sm font-bold text-amber-400 mt-0.5">{timesfm.context_hours} Hours</div>
+                    <div className={`${subCls} p-3`}>
+                      <div className="text-xs text-[var(--text-muted)]">Context Window</div>
+                      <div className="text-sm font-bold text-amber-500 mt-0.5">{timesfm.context_hours} Hours</div>
                     </div>
-                    <div className="bg-[#0B0D12] rounded-xl p-3">
-                      <div className="text-xs text-gray-400">MAE vs Observed</div>
-                      <div className="text-sm font-bold text-emerald-400 mt-0.5">{timesfm.mae_vs_nwp} °C</div>
+                    <div className={`${subCls} p-3`}>
+                      <div className="text-xs text-[var(--text-muted)]">MAE vs Observed</div>
+                      <div className="text-sm font-bold text-emerald-500 mt-0.5">{timesfm.mae_vs_nwp} °C</div>
                     </div>
                   </div>
-                  <div className="bg-[#0B0D12] rounded-xl p-3">
-                    <div className="flex gap-4 text-[11px] text-gray-400 mb-1">
-                      <span className="text-amber-400">━━ TimesFM 3.0 Median (P10–P90 band)</span>
-                      <span className="text-sky-400">┄┄ Observed Trajectory</span>
+                  <div className={`${subCls} p-3`}>
+                    <div className="flex gap-4 text-[11px] text-[var(--text-muted)] mb-1">
+                      <span className="text-amber-500 font-medium">━━ TimesFM 3.0 Median (P10–P90 band)</span>
+                      <span className="text-sky-500 font-medium">┄┄ Observed Trajectory</span>
                     </div>
                     <TimesFmChartSvg series={timesfm.series} />
                   </div>
@@ -740,24 +751,24 @@ export function App() {
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {analytics.figures.map((fig) => (
-                <div key={fig} className="bg-[#151821] border border-white/10 rounded-2xl p-3">
+                <div key={fig} className={`${cardCls} p-3`}>
                   <img src={fig} alt={fig} className="w-full rounded-xl" />
                 </div>
               ))}
             </div>
 
             {analytics.leaderboard.length > 0 && (
-              <div className="bg-[#151821] border border-white/10 rounded-2xl overflow-hidden">
-                <div className="p-4 font-bold text-sm text-white border-b border-white/10">WEATHER-5K SOTA Benchmark Leaderboard</div>
+              <div className={`${cardCls} overflow-hidden`}>
+                <div className="p-4 font-bold text-sm text-[var(--text-primary)] border-b border-[var(--border-card)]">WEATHER-5K Benchmark Leaderboard</div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#1C212E] text-gray-300">
+                    <thead className="bg-[var(--bg-sub)] text-[var(--text-secondary)]">
                       <tr>{Object.keys(analytics.leaderboard[0]).map((k) => <th key={k} className="p-3">{k}</th>)}</tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5">
+                    <tbody className="divide-y divide-[var(--border-card)]">
                       {analytics.leaderboard.map((row, idx) => (
-                        <tr key={idx} className="hover:bg-white/5">
-                          {Object.values(row).map((v, j) => <td key={j} className="p-3 text-gray-200">{String(v)}</td>)}
+                        <tr key={idx} className="hover:bg-[var(--bg-card-hover)]">
+                          {Object.values(row).map((v, j) => <td key={j} className="p-3 text-[var(--text-secondary)]">{String(v)}</td>)}
                         </tr>
                       ))}
                     </tbody>
@@ -772,18 +783,18 @@ export function App() {
         {/* PAGE 5: EXAM RUBRIC (STAGES A–H) */}
         {/* ================================================================ */}
         {page === 'rubric' && (
-          <div className="bg-[#151821] border border-white/10 rounded-2xl overflow-hidden">
-            <div className="p-4 border-b border-white/10 flex items-center justify-between">
-              <div className="font-bold text-white">AI Practical Examination Rubric (30 Marks • CO1–CO4 • L5)</div>
-              <span className="text-xs text-emerald-400 font-semibold">MIT Academy of Engineering • 2304322L</span>
+          <div className={`${cardCls} overflow-hidden`}>
+            <div className="p-4 border-b border-[var(--border-card)] flex items-center justify-between">
+              <div className="font-bold text-[var(--text-primary)]">ML Practical Examination Rubric (30 Marks • CO1–CO4 • L5)</div>
+              <span className="text-xs text-emerald-500 font-semibold">MIT Academy of Engineering • 2304322L</span>
             </div>
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#1C212E] text-gray-300">
+              <thead className="bg-[var(--bg-sub)] text-[var(--text-secondary)]">
                 <tr>
                   <th className="p-3">Stage</th><th className="p-3">Marks</th><th className="p-3">CO</th><th className="p-3">Deliverable</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-[var(--border-card)]">
                 {[
                   ['A. Data Collection', '2', 'CO1 L3', '60,000 Global Station Records, 22 Attributes (WEATHER-5K Aligned)'],
                   ['B. Descriptive Statistics', '2', 'CO1 L3', 'Mean, Dispersion, Skewness/Kurtosis, Correlation (r = -0.96)'],
@@ -792,13 +803,13 @@ export function App() {
                   ['E. Cross-Validation', '2', 'CO2 L3', 'Stratified 80/20 (48k/12k), 5-Fold CV (99.98% ± 0.01%)'],
                   ['F. Training & Tuning', '4', 'CO2 L4', 'Random Forest GridSearchCV + Paradigm Analysis'],
                   ['G. Evaluation & SOTA', '8', 'CO3 L5', '100.0% Unseen Accuracy, ROC-AUC 1.000, WEATHER-5K Leaderboard'],
-                  ['H. Deployment & Ethics', '6', 'CO4 L5', 'React TSX + FastAPI + TimesFM 3.0 (1.23 GB) + PSI Drift + Safety'],
+                  ['H. Deployment & Ethics', '6', 'CO4 L5', 'React TSX + FastAPI + 10-Model ML Suite + PSI Drift + Safety'],
                 ].map(([s, m, c, d]) => (
-                  <tr key={s} className="hover:bg-white/5">
-                    <td className="p-3 font-semibold text-amber-400">{s}</td>
-                    <td className="p-3 text-white">{m}</td>
-                    <td className="p-3 text-gray-300">{c}</td>
-                    <td className="p-3 text-gray-300">{d}</td>
+                  <tr key={s} className="hover:bg-[var(--bg-card-hover)]">
+                    <td className="p-3 font-semibold text-amber-500">{s}</td>
+                    <td className="p-3 text-[var(--text-primary)]">{m}</td>
+                    <td className="p-3 text-[var(--text-secondary)]">{c}</td>
+                    <td className="p-3 text-[var(--text-secondary)]">{d}</td>
                   </tr>
                 ))}
               </tbody>

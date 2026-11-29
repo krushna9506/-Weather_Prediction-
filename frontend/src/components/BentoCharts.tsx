@@ -24,9 +24,9 @@ export const TempCurveSvg: React.FC<{ temps: number[] }> = ({ temps }) => {
       <path d={pathD} fill="none" stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" />
       {xs.map((x, i) => (
         <g key={labels[i]}>
-          <circle cx={x} cy={ys[i]} r="3.6" fill="#FBBF24" stroke="#151821" strokeWidth="1.5" />
-          <text x={x} y="74" fill="#9CA3AF" fontSize="9.5" textAnchor="middle">{labels[i]}</text>
-          <text x={x} y="87" fill="#F3F4F6" fontSize="10.5" fontWeight="600" textAnchor="middle">
+          <circle cx={x} cy={ys[i]} r="3.6" fill="#FBBF24" stroke="var(--bg-card)" strokeWidth="1.5" />
+          <text x={x} y="74" fill="var(--text-muted)" fontSize="9.5" textAnchor="middle">{labels[i]}</text>
+          <text x={x} y="87" fill="var(--text-primary)" fontSize="10.5" fontWeight="600" textAnchor="middle">
             {Math.round(vals[i])}°
           </text>
         </g>
@@ -56,7 +56,7 @@ export const UvGaugeSvg: React.FC<{ uv: number }> = ({ uv }) => {
   const dash = (clamped / 12) * 157;
   return (
     <svg viewBox="0 0 140 76" className="w-full h-20">
-      <path d="M 20,66 A 50,50 0 0,1 120,66" fill="none" stroke="#262B38" strokeWidth="11" strokeLinecap="round" />
+      <path d="M 20,66 A 50,50 0 0,1 120,66" fill="none" stroke="var(--border-card)" strokeWidth="11" strokeLinecap="round" />
       <path
         d="M 20,66 A 50,50 0 0,1 120,66"
         fill="none"
@@ -65,8 +65,8 @@ export const UvGaugeSvg: React.FC<{ uv: number }> = ({ uv }) => {
         strokeLinecap="round"
         strokeDasharray={`${dash.toFixed(1)} 157.0`}
       />
-      <text x="70" y="63" fill="#F9FAFB" fontSize="16" fontWeight="700" textAnchor="middle">
-        {uv.toFixed(1)} <tspan fontSize="10" fill="#9CA3AF">UV</tspan>
+      <text x="70" y="63" fill="var(--text-primary)" fontSize="16" fontWeight="700" textAnchor="middle">
+        {uv.toFixed(1)} <tspan fontSize="10" fill="var(--text-muted)">UV</tspan>
       </text>
     </svg>
   );
@@ -92,18 +92,18 @@ export const TimesFmChartSvg: React.FC<{ series: TimesFMPoint[] }> = ({ series }
 
   return (
     <svg viewBox={`0 0 ${W} ${H + 22}`} className="w-full h-52">
-      <path d={`${bandTop} ${bandBot} Z`} fill="#F59E0B" opacity="0.16" />
-      <path d={nwpPath} fill="none" stroke="#38BDF8" strokeWidth="1.8" strokeDasharray="4 3" />
+      <path d={`${bandTop} ${bandBot} Z`} fill="#F59E0B" opacity="0.18" />
+      <path d={nwpPath} fill="none" stroke="#0EA5E9" strokeWidth="1.8" strokeDasharray="4 3" />
       <path d={tfPath} fill="none" stroke="#F59E0B" strokeWidth="2.5" />
       {[0, 6, 12, 18, series.length - 1].map((idx) => (
         series[idx] ? (
-          <text key={idx} x={xAt(idx)} y={H + 14} fill="#9CA3AF" fontSize="10" textAnchor="middle">
+          <text key={idx} x={xAt(idx)} y={H + 14} fill="var(--text-muted)" fontSize="10" textAnchor="middle">
             {series[idx].time}
           </text>
         ) : null
       ))}
-      <text x="6" y={yAt(max - 1) + 4} fill="#9CA3AF" fontSize="10">{Math.round(max - 1)}°</text>
-      <text x="6" y={yAt(min + 1) + 4} fill="#9CA3AF" fontSize="10">{Math.round(min + 1)}°</text>
+      <text x="6" y={yAt(max - 1) + 4} fill="var(--text-muted)" fontSize="10">{Math.round(max - 1)}°</text>
+      <text x="6" y={yAt(min + 1) + 4} fill="var(--text-muted)" fontSize="10">{Math.round(min + 1)}°</text>
     </svg>
   );
 };
