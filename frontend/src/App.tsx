@@ -217,7 +217,7 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#0B0D12] text-gray-100">
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-4 space-y-4">
+      <div className="w-full px-4 lg:px-6 py-4 space-y-4">
         {/* TOP HEADER & SEARCH BAR */}
         <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-white/10">
           <div className="flex items-center gap-3">
@@ -369,9 +369,11 @@ export function App() {
                             <div key={m.model} className="bg-[#0B0D12] border border-white/10 rounded-xl p-2.5 flex flex-col justify-between">
                               <div className="text-[11px] font-semibold text-gray-300 truncate" title={m.model}>{m.model}</div>
                               <div className="text-sm font-bold text-amber-400 mt-1">{m.prediction}</div>
-                              <div className="flex justify-between text-[10px] text-gray-400 mt-1">
+                              <div className="flex justify-between gap-1 text-[10px] text-gray-400 mt-1">
                                 <span>{m.confidence}%</span>
-                                <span className="text-emerald-400">{m.latency_us}µs</span>
+                                <span className="text-emerald-400">
+                                  {m.latency_us >= 1000 ? `${(m.latency_us / 1000).toFixed(1)}ms` : `${m.latency_us}µs`}
+                                </span>
                               </div>
                             </div>
                           ))}
