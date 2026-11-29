@@ -6,7 +6,7 @@ import {
 import type {
   ActiveLocation, AnalyticsData, DashboardData, GlobalStation, NavPage, TimesFMResult
 } from './types';
-import { TempCurveSvg, TimesFmChartSvg } from './components/BentoCharts';
+import { TempCurveSvg, TimesFmChartSvg, TimesFmMultiFormatView } from './components/BentoCharts';
 import { RadarMapView } from './components/RadarMapView';
 import { AnalyticsCharts } from './components/AnalyticsCharts';
 
@@ -735,12 +735,8 @@ export function App() {
                       <div className="text-sm font-bold text-emerald-500 mt-0.5">{timesfm.mae_vs_nwp} °C</div>
                     </div>
                   </div>
-                  <div className={`${subCls} p-3`}>
-                    <div className="flex gap-4 text-[11px] text-[var(--text-muted)] mb-1">
-                      <span className="text-amber-500 font-medium">━━ TimesFM 3.0 Median (P10–P90 band)</span>
-                      <span className="text-sky-500 font-medium">┄┄ Observed Trajectory</span>
-                    </div>
-                    <TimesFmChartSvg series={timesfm.series} />
+                  <div className={`${subCls} p-4`}>
+                    <TimesFmMultiFormatView series={timesfm.series} />
                   </div>
                 </div>
               )}
