@@ -377,14 +377,14 @@ export function App() {
                       <div className={`lg:col-span-7 ${cardCls} p-4 space-y-3`}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <h3 className="text-sm font-bold text-[var(--text-primary)]">5-Model ML Ensemble Voting</h3>
-                            <p className="text-[11px] text-[var(--text-muted)]">Real-Time Parallel Inference</p>
+                            <h3 className="text-sm font-bold text-[var(--text-primary)]">7-Model ML Ensemble Voting</h3>
+                            <p className="text-[11px] text-[var(--text-muted)]">RF, HistGB, SVM, LogReg, DT, KNN &amp; Naive Bayes</p>
                           </div>
                           <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
                             {dash.ml_suite.consensus}
                           </span>
                         </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                           {dash.ml_suite.ensemble.map((m) => (
                             <div key={m.model} className={`${subCls} p-2.5 flex flex-col justify-between`}>
                               <div className="text-[11px] font-semibold text-[var(--text-secondary)] truncate" title={m.model}>{m.model}</div>
@@ -428,13 +428,17 @@ export function App() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className={`${cardCls} p-4 space-y-2.5`}>
                         <div className="flex items-center justify-between">
-                          <h3 className="text-xs font-bold text-[var(--text-primary)]">ML Multi-Horizon Regressors (RandomForest)</h3>
+                          <h3 className="text-xs font-bold text-[var(--text-primary)]">ML Multi-Horizon Regressors (RF &amp; Linear)</h3>
                           <span className="text-[10px] text-emerald-500 font-semibold">R² = 0.988</span>
                         </div>
-                        <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                           <div className={`${subCls} p-2`}>
-                            <div className="text-[10px] text-[var(--text-muted)]">+24h Temp</div>
+                            <div className="text-[10px] text-[var(--text-muted)]">+24h Temp (RF)</div>
                             <div className="text-sm font-bold text-amber-500">{dash.ml_suite.regressors.temp_24h}°C</div>
+                          </div>
+                          <div className={`${subCls} p-2`}>
+                            <div className="text-[10px] text-[var(--text-muted)]">+24h (LinearReg)</div>
+                            <div className="text-sm font-bold text-emerald-500">{dash.ml_suite.regressors.linreg_temp_24h ?? dash.ml_suite.regressors.temp_24h}°C</div>
                           </div>
                           <div className={`${subCls} p-2`}>
                             <div className="text-[10px] text-[var(--text-muted)]">+72h Temp</div>

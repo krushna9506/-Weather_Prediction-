@@ -15,6 +15,8 @@ from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassif
 from sklearn.svm import SVC
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.naive_bayes import GaussianNB
 from sklearn.model_selection import GridSearchCV
 
 def get_algorithm_suite() -> Dict[str, Any]:
@@ -46,7 +48,12 @@ def get_algorithm_suite() -> Dict[str, Any]:
             max_depth=10,
             min_samples_split=5,
             random_state=42
-        )
+        ),
+        "K-Nearest Neighbors (KNN)": KNeighborsClassifier(
+            n_neighbors=5,
+            n_jobs=-1
+        ),
+        "Naive Bayes (Gaussian)": GaussianNB()
     }
 
 def tune_primary_model(X_train: pd.DataFrame, y_train: pd.Series) -> Tuple[RandomForestClassifier, Dict[str, Any]]:

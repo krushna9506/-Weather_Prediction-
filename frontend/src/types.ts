@@ -37,7 +37,7 @@ export interface MLSuite {
   consensus: string;
   xai_features: XAIFeature[];
   drift: { max_z: number; status: string };
-  regressors?: { temp_24h: number; temp_72h: number; slp_24h: number };
+  regressors?: { temp_24h: number; temp_72h: number; slp_24h: number; linreg_temp_24h?: number };
   unsupervised?: {
     cluster_label: string;
     centroid_distance: number;
@@ -150,6 +150,7 @@ export interface AnalyticsChartsData {
     points?: { x: number; y: number; cluster: number; label: string; outlier: boolean }[];
     centroids?: { x: number; y: number; cluster: number; label: string }[];
   };
+  reg_benchmark?: { linreg_r2: number; linreg_mae: number; rf_r2: number; rf_mae: number };
 }
 
 export interface AnalyticsData {

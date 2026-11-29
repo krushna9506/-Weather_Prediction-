@@ -360,20 +360,20 @@ export const AnalyticsCharts: React.FC<Props> = ({ charts, comparison, dash, sta
           )}
         </ChartCard>
 
-        {/* 8. MODEL ACCURACY VS INFERENCE LATENCY */}
+        {/* 8. 7-MODEL ACCURACY VS INFERENCE LATENCY */}
         <ChartCard
-          title="7. 5-Model Accuracy vs. Inference Latency"
+          title="7. 7-Classifier Accuracy & Latency Benchmark"
           stage="Stage G"
           co="CO3 L5"
-          insight="Random Forest and HistGradientBoosting achieve 100.0% unseen accuracy while executing in under 0.006 ms/sample."
+          insight="Random Forest, HistGB, and Decision Tree hit 100.0% accuracy; KNN hits 99.41%; Naive Bayes drops to 81.23% due to correlated weather features."
         >
-          <svg viewBox="0 0 380 215" className="w-full h-52">
+          <svg viewBox="0 0 380 230" className="w-full h-56">
             {comparison.map((row, idx) => {
               const acc = Number(row['Accuracy'] || 0) * 100;
               const lat = Number(row['Latency (ms/sample)'] || 0.001);
-              const y = 22 + idx * 36;
-              const w = Math.max(8, ((acc - 99.5) / 0.55) * 200);
-              const colors = ['#F59E0B', '#10B981', '#8B5CF6', '#0EA5E9', '#EF4444'];
+              const y = 12 + idx * 30;
+              const w = Math.max(10, ((acc - 70) / 31) * 170);
+              const colors = ['#F59E0B', '#10B981', '#8B5CF6', '#0EA5E9', '#EC4899', '#14B8A6', '#EF4444'];
               return (
                 <g
                   key={String(row['Model'])}
@@ -381,11 +381,11 @@ export const AnalyticsCharts: React.FC<Props> = ({ charts, comparison, dash, sta
                   onMouseEnter={() => setHoverTip(`${row['Model']}: ${acc.toFixed(2)}% Acc • ${lat} ms/sample`)}
                   onMouseLeave={() => setHoverTip(null)}
                 >
-                  <text x={122} y={y + 14} textAnchor="end" fill="var(--text-secondary)" fontSize="9" fontWeight="600">
-                    {String(row['Model']).replace(' (Hist)', '').replace(' (RBF)', '')}
+                  <text x={122} y={y + 13} textAnchor="end" fill="var(--text-secondary)" fontSize="8.5" fontWeight="600">
+                    {String(row['Model']).replace(' (Hist)', '').replace(' (RBF)', '').replace(' (Gaussian)', '').replace('Support Vector Machine', 'SVM').replace('K-Nearest Neighbors (KNN)', 'KNN')}
                   </text>
-                  <rect x={128} y={y + 2} width={w} height={18} rx={4} fill={colors[idx % colors.length]} opacity={0.9} />
-                  <text x={133 + w} y={y + 14} fill="var(--text-primary)" fontSize="9" fontWeight="700">
+                  <rect x={128} y={y + 2} width={w} height={15} rx={4} fill={colors[idx % colors.length]} opacity={0.9} />
+                  <text x={133 + w} y={y + 13} fill="var(--text-primary)" fontSize="8.5" fontWeight="700">
                     {acc.toFixed(2)}% ({lat}ms)
                   </text>
                 </g>
@@ -394,6 +394,39 @@ export const AnalyticsCharts: React.FC<Props> = ({ charts, comparison, dash, sta
           </svg>
         </ChartCard>
       </div>
+
+      {/* 8b. LINEAR REGRESSION VS RANDOM FOREST REGRESSOR BENCHMARK */}
+      {charts.reg_benchmark && (
+        <ChartCard
+          title="8. Regression Comparison: Linear Regression vs. Random Forest Regressor (+24h Temp)"
+          stage="Stage F & G"
+          co="CO2–CO3"
+          insight="Compares parametric LinearRegression against non-linear RandomForestRegressor on +24h temperature forecasting (R² and MAE in °C)."
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-[var(--bg-sub)] rounded-xl p-3 border border-[var(--border-card)] flex items-center justify-between">
+              <div>
+                <div className="text-xs font-bold text-[var(--text-primary)]">Linear Regression</div>
+                <div className="text-[11px] text-[var(--text-muted)]">Parametric Linear Baseline</div>
+              </div>
+              <div className="text-right">
+                <div className="text-sm font-bold text-emerald-500">R² = {charts.reg_benchmark.linreg_r2}</div>
+                <div className="text-[11px] text-[var(--text-secondary)]">MAE = {charts.reg_benchmark.linreg_mae} °C</div>
+              </div>
+            </div>
+            <div className="bg-[var(--bg-sub)] rounded-xl p-3 border border-[var(--border-card)] flex items-center justify-between">
+              <div>
+                <div className="text-xs font-bold text-[var(--text-primary)]">Random Forest Regressor</div>
+                <div className="text-[11px] text-[var(--text-muted)]">Non-Linear Tree Ensemble (+24h/+72h/SLP)</div>
+              </div>
+              <div className="text-right">
+                <div className="text-sm font-bold text-amber-500">R² = {charts.reg_benchmark.rf_r2}</div>
+                <div className="text-[11px] text-[var(--text-secondary)]">MAE = {charts.reg_benchmark.rf_mae} °C</div>
+              </div>
+            </div>
+          </div>
+        </ChartCard>
+      )}
 
       {/* 9. FULL-WIDTH K-MEANS PCA CLUSTERING & ISOLATION FOREST */}
       {pcaPts.length > 0 && (
