@@ -485,6 +485,19 @@ def search_cities(q: str = ""):
         return {"results": []}
 
 
+def _fetch_metar_obs(lat: float, lon: float) -> Optional[Dict[str, Any]]:
+    try:
+        u = f"https://wttr.in/{lat:.4f},{lon:.4f}?format=j1"
+        with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "curl/8.0"}), timeout=2.2) as r:
+            d = json.loads(r.read().decode("utf-8"))
+        cc = (d.get("current_condition") or [{}])[0]
+        if cc.get("temp_C") is not None:
+            return cc
+    except Exception:
+        pass
+    return None
+
+
 @app.get("/api/weather/dashboard", tags=["Frontend API"])
 def get_dashboard_weather(lat: float = 18.52, lon: float = 73.85, alt: float = 50.0, city: str = "Pune", country: str = "India"):
     url = (
@@ -495,9 +508,16 @@ def get_dashboard_weather(lat: float = 18.52, lon: float = 73.85, alt: float = 5
         f"&hourly=temperature_2m,precipitation_probability,wind_speed_10m"
         f"&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&forecast_days=7&timezone=auto"
     )
-    try:
+    def _get_om():
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "SkyCastAI/4.0"}), timeout=5.0) as r:
-            raw = json.loads(r.read().decode("utf-8"))
+            return json.loads(r.read().decode("utf-8"))
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            f_om = ex.submit(_get_om)
+            f_metar = ex.submit(_fetch_metar_obs, lat, lon)
+            raw = f_om.result()
+            metar = f_metar.result()
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"Open-Meteo fetch failed: {e}")
 
@@ -506,19 +526,29 @@ def get_dashboard_weather(lat: float = 18.52, lon: float = 73.85, alt: float = 5
     daily = raw.get("daily", {})
     wmo_code = int(cur.get("weather_code", 0))
     wmo_desc, wmo_cat = _WMO_MAP.get(wmo_code, ("Variable", "Cloudy"))
+    if metar and metar.get("weatherDesc"):
+        wmo_desc = str(metar["weatherDesc"][0].get("value") or wmo_desc)
+
     cc = float(cur.get("cloud_cover", 0))
     cloud = "overcast" if (wmo_cat in ("Rainy", "Snowy") or cc >= 80) else ("clear" if cc < 20 else ("partly cloudy" if cc < 50 else "cloudy"))
     pp_list = hourly.get("precipitation_probability", [])
     precip_pct = float(pp_list[0]) if (pp_list and pp_list[0] is not None) else 0.0
 
+    temp_val = float(metar["temp_C"]) if (metar and metar.get("temp_C") is not None) else float(cur.get("temperature_2m") or 20.0)
+    feels_val = float(metar["FeelsLikeC"]) if (metar and metar.get("FeelsLikeC") is not None) else float(cur.get("apparent_temperature", temp_val))
+    hum_val = int(float(metar["humidity"])) if (metar and metar.get("humidity") is not None) else int(cur.get("relative_humidity_2m") or 60)
+    wind_val = float(metar["windspeedKmph"]) if (metar and metar.get("windspeedKmph") is not None) else float(cur.get("wind_speed_10m") or 10.0)
+    pres_val = float(metar["pressure"]) if (metar and metar.get("pressure") is not None) else float(cur.get("pressure_msl") or cur.get("surface_pressure") or 1013.25)
+    vis_val = float(metar["visibility"]) if (metar and metar.get("visibility") is not None) else float(min(25.0, (cur.get("visibility") or 10000.0) / 1000.0))
+
     reg, loc_t, seas = _infer_geo(lat, alt)
     clean_dict = {
         "Latitude": lat, "Longitude": lon, "Altitude (m)": alt, "Region": reg, "Location": loc_t, "Season": seas,
-        "Temperature": float(cur.get("temperature_2m") or 20.0), "Dewpoint": float(cur.get("dew_point_2m") or 15.0),
-        "Humidity": int(cur.get("relative_humidity_2m") or 60), "Wind Speed": float(cur.get("wind_speed_10m") or 10.0),
+        "Temperature": temp_val, "Dewpoint": float(cur.get("dew_point_2m") or 15.0),
+        "Humidity": hum_val, "Wind Speed": wind_val,
         "Wind Direction": float(cur.get("wind_direction_10m") or 180.0), "Precipitation (%)": precip_pct,
-        "Atmospheric Pressure": float(cur.get("pressure_msl") or cur.get("surface_pressure") or 1013.25), "UV Index": int(round(float(cur.get("uv_index") or 0.0))),
-        "Visibility (km)": float(min(20.0, (cur.get("visibility") or 10000.0) / 1000.0)), "Cloud Cover": cloud,
+        "Atmospheric Pressure": pres_val, "UV Index": int(round(float(cur.get("uv_index") or 0.0))),
+        "Visibility (km)": min(20.0, vis_val), "Cloud Cover": cloud,
     }
     pred_class, conf, probs = _run_ai_calibrated(clean_dict, wmo_cat=None)
     ml_suite = _analyze_ml_suite(transform_to_features(clean_dict))
@@ -535,11 +565,11 @@ def get_dashboard_weather(lat: float = 18.52, lon: float = 73.85, alt: float = 5
     return {
         "location": {"city": city, "country": country, "lat": lat, "lon": lon, "alt": alt, "region": reg, "season": seas},
         "current": {
-            "temp": round(clean_dict["Temperature"], 1), "feels_like": round(float(cur.get("apparent_temperature", clean_dict["Temperature"])), 1),
+            "temp": round(clean_dict["Temperature"], 1), "feels_like": round(feels_val, 1),
             "dewpoint": round(clean_dict["Dewpoint"], 1), "humidity": clean_dict["Humidity"],
             "pressure": round(clean_dict["Atmospheric Pressure"], 1), "wind_speed": round(clean_dict["Wind Speed"], 1),
             "wind_gusts": round(float(cur.get("wind_gusts_10m", clean_dict["Wind Speed"])), 1), "wind_dir": round(clean_dict["Wind Direction"], 0),
-            "uv": round(float(cur.get("uv_index", 0.0)), 1), "uv_max": round(float((daily.get("uv_index_max") or [0.0])[0] or 0.0), 1), "visibility": round(min(25.0, cur.get("visibility", 10000.0) / 1000.0), 1),
+            "uv": round(float(cur.get("uv_index", 0.0)), 1), "uv_max": round(float((daily.get("uv_index_max") or [0.0])[0] or 0.0), 1), "visibility": round(vis_val, 1),
             "precip_prob": round(precip_pct, 0), "cloud": cloud, "cloud_pct": int(cc), "wmo_desc": wmo_desc, "wmo_cat": wmo_cat,
             "sunrise": daily.get("sunrise", [""])[0], "sunset": daily.get("sunset", [""])[0], "timestamp": cur.get("time"),
         },
