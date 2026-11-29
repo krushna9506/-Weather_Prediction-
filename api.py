@@ -56,10 +56,13 @@ try:
     feature_cols = joblib.load(get_path("feature_columns.pkl"))
     all_models_path = get_path("all_models.pkl")
     all_models = joblib.load(all_models_path) if os.path.exists(all_models_path) else {"Random Forest": model}
+    ext_path = get_path("ml_extensions.pkl")
+    ml_ext = joblib.load(ext_path) if os.path.exists(ext_path) else {}
     artifacts_ready = True
 except Exception as e:
     artifacts_ready = False
     all_models = {}
+    ml_ext = {}
     load_error = str(e)
 
 def _analyze_ml_suite(scaled_df: pd.DataFrame) -> Dict[str, Any]:
@@ -99,11 +102,39 @@ def _analyze_ml_suite(scaled_df: pd.DataFrame) -> Dict[str, Any]:
     drift_status = "In-Distribution (Healthy)" if max_z < 3.0 else ("Moderate Shift" if max_z < 4.5 else "Anomaly / Drift Alert")
     top_vote = max(votes.items(), key=lambda kv: kv[1]) if votes else ("Sunny", 1)
 
+    # Trained RandomForestRegressor multi-horizon forecasts
+    regressors = {}
+    if ml_ext.get("reg_24t"):
+        regressors = {
+            "temp_24h": round(float(ml_ext["reg_24t"].predict(scaled_df)[0]), 1),
+            "temp_72h": round(float(ml_ext["reg_72t"].predict(scaled_df)[0]), 1),
+            "slp_24h": round(float(ml_ext["reg_24p"].predict(scaled_df)[0]), 1),
+        }
+
+    # Unsupervised K-Means Clustering & Isolation Forest Anomaly Detection
+    unsupervised = {}
+    if ml_ext.get("kmeans") and ml_ext.get("iso_forest"):
+        km = ml_ext["kmeans"]
+        c_id = int(km.predict(scaled_df)[0])
+        c_dist = round(float(np.linalg.norm(scaled_df.values[0] - km.cluster_centers_[c_id])), 2)
+        c_label = ml_ext.get("cluster_labels", {}).get(c_id, f"Cluster {c_id}")
+        iso = ml_ext["iso_forest"]
+        iso_pred = int(iso.predict(scaled_df)[0])
+        iso_score = round(float(iso.decision_function(scaled_df)[0]), 3)
+        unsupervised = {
+            "cluster_label": c_label,
+            "centroid_distance": c_dist,
+            "anomaly_status": "Inlier (Normal)" if iso_pred == 1 else "Outlier Anomaly",
+            "anomaly_score": iso_score,
+        }
+
     return {
         "ensemble": ensemble,
         "consensus": f"{top_vote[1]}/{len(ensemble)} ML Models Agree → {top_vote[0]}",
         "xai_features": xai[:6],
-        "drift": {"max_z": max_z, "status": drift_status}
+        "drift": {"max_z": max_z, "status": drift_status},
+        "regressors": regressors,
+        "unsupervised": unsupervised,
     }
 
 # Pydantic Telemetry Schema with validation constraints

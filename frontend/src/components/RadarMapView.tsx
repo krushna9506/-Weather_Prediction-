@@ -99,7 +99,7 @@ export const RadarMapView: React.FC<Props> = ({
         <div style="min-width:210px; font-family:Inter,sans-serif; font-size:12px;">
           <div style="font-size:14px; font-weight:700; color:#FBBF24; margin-bottom:2px;">${st.name}, ${st.country}</div>
           <div style="color:#9CA3AF; margin-bottom:6px;">Elev: ${st.alt}m • ${st.region}</div>
-          <div style="margin-bottom:4px;"><b>AI:</b> ${st.predicted} (${st.confidence}%) • <b>WMO:</b> ${st.wmo_desc}</div>
+          <div style="margin-bottom:4px;"><b>ML Prediction:</b> ${st.predicted} (${st.confidence}%) • <b>Observed:</b> ${st.wmo_desc}</div>
           <div>🌡️ ${st.temp}°C (Feels ${st.feels_like}°C) | 💧 ${st.humidity}%</div>
           <div>⏲️ ${st.pressure} hPa | 💨 ${st.wind_speed} km/h | 🌧️ ${st.precip_prob}%</div>
         </div>
@@ -131,7 +131,7 @@ export const RadarMapView: React.FC<Props> = ({
         .bindPopup(`
           <div style="min-width:210px; font-family:Inter,sans-serif; font-size:12px;">
             <div style="font-size:14px; font-weight:700; color:#22D3EE;">📍 ${activeLoc.city} (${activeLoc.source})</div>
-            <div><b>AI:</b> ${activeDash.ai.predicted} (${activeDash.ai.confidence}%) • ${activeDash.current.wmo_desc}</div>
+            <div><b>ML Prediction:</b> ${activeDash.ai.predicted} (${activeDash.ai.confidence}%) • ${activeDash.current.wmo_desc}</div>
             <div>🌡️ ${activeDash.current.temp}°C | 💧 ${activeDash.current.humidity}% | 💨 ${activeDash.current.wind_speed} km/h</div>
           </div>
         `)
@@ -245,8 +245,8 @@ export const RadarMapView: React.FC<Props> = ({
                 <th className="p-3">RH</th>
                 <th className="p-3">Pressure</th>
                 <th className="p-3">Wind</th>
-                <th className="p-3">WMO Observed</th>
-                <th className="p-3">AI Prediction</th>
+                <th className="p-3">Observed</th>
+                <th className="p-3">ML Prediction</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">

@@ -37,6 +37,13 @@ export interface MLSuite {
   consensus: string;
   xai_features: XAIFeature[];
   drift: { max_z: number; status: string };
+  regressors?: { temp_24h: number; temp_72h: number; slp_24h: number };
+  unsupervised?: {
+    cluster_label: string;
+    centroid_distance: number;
+    anomaly_status: string;
+    anomaly_score: number;
+  };
 }
 
 export interface DashboardData {

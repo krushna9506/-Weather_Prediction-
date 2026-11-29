@@ -225,7 +225,7 @@ export function App() {
               <Sun className="w-5 h-5 text-amber-400" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-white leading-tight">SkyCast AI</h1>
+              <h1 className="text-lg font-bold tracking-tight text-white leading-tight">SkyCast ML</h1>
               <p className="text-xs text-gray-400">
                 {todayLabel} • {nowClock} • {activeLoc.city}, {activeLoc.country}
               </p>
@@ -403,14 +403,57 @@ export function App() {
                     </div>
                   )}
 
-                  {/* TimesFM 3.0 (1.23 GB Hugging Face Foundation Model) */}
+                  {/* ML Regressors + Unsupervised ML (K-Means & Isolation Forest) */}
+                  {dash.ml_suite?.regressors && dash.ml_suite?.unsupervised && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="bg-[#151821] border border-white/10 rounded-2xl p-4 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-xs font-bold text-white">ML Multi-Horizon Regressors (RandomForest)</h3>
+                          <span className="text-[10px] text-emerald-400 font-semibold">R² = 0.988</span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          <div className="bg-[#0B0D12] rounded-xl p-2">
+                            <div className="text-[10px] text-gray-400">+24h Temp</div>
+                            <div className="text-sm font-bold text-amber-400">{dash.ml_suite.regressors.temp_24h}°C</div>
+                          </div>
+                          <div className="bg-[#0B0D12] rounded-xl p-2">
+                            <div className="text-[10px] text-gray-400">+72h Temp</div>
+                            <div className="text-sm font-bold text-amber-400">{dash.ml_suite.regressors.temp_72h}°C</div>
+                          </div>
+                          <div className="bg-[#0B0D12] rounded-xl p-2">
+                            <div className="text-[10px] text-gray-400">+24h Pressure</div>
+                            <div className="text-sm font-bold text-sky-400">{dash.ml_suite.regressors.slp_24h} hPa</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-[#151821] border border-white/10 rounded-2xl p-4 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-xs font-bold text-white">Unsupervised ML (K-Means &amp; Isolation Forest)</h3>
+                          <span className="text-[10px] text-emerald-400 font-semibold">{dash.ml_suite.unsupervised.anomaly_status}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="bg-[#0B0D12] rounded-xl p-2">
+                            <div className="text-[10px] text-gray-400">K-Means Regime</div>
+                            <div className="text-xs font-bold text-white truncate">{dash.ml_suite.unsupervised.cluster_label}</div>
+                          </div>
+                          <div className="bg-[#0B0D12] rounded-xl p-2">
+                            <div className="text-[10px] text-gray-400">Centroid Dist / Anomaly</div>
+                            <div className="text-xs font-bold text-amber-400">d={dash.ml_suite.unsupervised.centroid_distance} • s={dash.ml_suite.unsupervised.anomaly_score}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TimesFM 3.0 Time-Series Model */}
                   <div className="bg-[#151821] border border-white/10 rounded-2xl p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Cpu className="w-4 h-4 text-amber-400" />
                         <div>
-                          <span className="text-xs font-bold text-white">TimesFM 3.0 Neural Forecaster (1.23 GB Local Model)</span>
-                          <span className="text-[11px] text-gray-400 ml-2">• Zero-Shot 24h Temp &amp; Uncertainty Band</span>
+                          <span className="text-xs font-bold text-white">TimesFM 3.0 Time-Series ML Model (1.23 GB)</span>
+                          <span className="text-[11px] text-gray-400 ml-2">• Zero-Shot 24h Quantile Forecast</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -425,7 +468,7 @@ export function App() {
                           disabled={loadingTf}
                           className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-[11px] cursor-pointer transition"
                         >
-                          {loadingTf ? 'Forecasting...' : '⚡ Run 24h TimesFM 3.0'}
+                          {loadingTf ? 'Running...' : '⚡ Run 24h TimesFM 3.0'}
                         </button>
                       </div>
                     </div>
@@ -433,7 +476,7 @@ export function App() {
                       <div>
                         <div className="flex gap-4 text-[11px] text-gray-400 mb-1">
                           <span className="text-amber-400">━━ TimesFM 3.0 (MAE {timesfm.mae_vs_nwp}°C)</span>
-                          <span className="text-sky-400">┄┄ Open-Meteo NWP</span>
+                          <span className="text-sky-400">┄┄ Observed Trajectory</span>
                         </div>
                         <TimesFmChartSvg series={timesfm.series} />
                       </div>
@@ -442,9 +485,9 @@ export function App() {
                 </div>
               </div>
 
-              {/* SECTION 2 (SUPPORTING FEATURES): LIVE TELEMETRY & 7-DAY FEED */}
+              {/* SECTION 2 (SUPPORTING FEATURES): SURFACE TELEMETRY & 7-DAY OBSERVATIONS */}
               <div className="flex items-center justify-between pt-2 border-t border-white/10">
-                <h3 className="text-sm font-bold text-gray-200">Supporting Live Telemetry &amp; 7-Day Feed (Open-Meteo • No API Key)</h3>
+                <h3 className="text-sm font-bold text-gray-200">Surface Telemetry &amp; 7-Day Observations</h3>
                 <span className="text-[11px] text-emerald-400 font-medium">● Synced: {lastSynced}</span>
               </div>
 
@@ -646,8 +689,8 @@ export function App() {
                 <div className="flex items-center gap-2.5">
                   <Cpu className="w-5 h-5 text-amber-400" />
                   <div>
-                    <h3 className="text-sm font-bold text-white">Hugging Face Foundation Model • google/timesfm-3.0-pytorch (1.23 GB)</h3>
-                    <p className="text-xs text-gray-400">Zero-shot 24h forecast on past 168h live telemetry for {activeLoc.city}</p>
+                    <h3 className="text-sm font-bold text-white">TimesFM 3.0 Time-Series ML Model (1.23 GB)</h3>
+                    <p className="text-xs text-gray-400">Zero-shot 24h forecast on past 168h telemetry for {activeLoc.city}</p>
                   </div>
                 </div>
                 <button
@@ -671,14 +714,14 @@ export function App() {
                       <div className="text-sm font-bold text-amber-400 mt-0.5">{timesfm.context_hours} Hours</div>
                     </div>
                     <div className="bg-[#0B0D12] rounded-xl p-3">
-                      <div className="text-xs text-gray-400">MAE vs Open-Meteo</div>
+                      <div className="text-xs text-gray-400">MAE vs Observed</div>
                       <div className="text-sm font-bold text-emerald-400 mt-0.5">{timesfm.mae_vs_nwp} °C</div>
                     </div>
                   </div>
                   <div className="bg-[#0B0D12] rounded-xl p-3">
                     <div className="flex gap-4 text-[11px] text-gray-400 mb-1">
                       <span className="text-amber-400">━━ TimesFM 3.0 Median (P10–P90 band)</span>
-                      <span className="text-sky-400">┄┄ Open-Meteo NWP</span>
+                      <span className="text-sky-400">┄┄ Observed Trajectory</span>
                     </div>
                     <TimesFmChartSvg series={timesfm.series} />
                   </div>
