@@ -317,8 +317,18 @@ export function App() {
               <div className={`lg:col-span-8 h-72 ${cardCls}`} />
             </div>
           ) : dash && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {/* SECTION 1 (IN FOCUS): CORE MACHINE LEARNING MODELS */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-card)]">
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)]">Machine Learning Model Predictions (10-Model Local Suite)</h3>
+                  <p className="text-[11px] text-[var(--text-muted)]">Classifiers, Regressors, XAI, Unsupervised Clustering &amp; TimesFM 3.0</p>
+                </div>
+                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                  ● ML MODELS OUTPUT
+                </span>
+              </div>
+
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div className={`lg:col-span-4 ${cardCls} border-amber-500/40 p-5 flex flex-col justify-between space-y-4`}>
                   <div className="flex items-start justify-between">
@@ -337,7 +347,7 @@ export function App() {
                       <WeatherIcon cat={dash.ai.predicted} className="w-12 h-12" />
                       <div>
                         <div className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">{dash.ai.predicted.toUpperCase()}</div>
-                        <div className="text-xs text-[var(--text-muted)]">Temp: {Math.round(dash.current.temp)}°C • RH: {dash.current.humidity}%</div>
+                        <div className="text-xs text-[var(--text-muted)]">ML Predicted Class</div>
                       </div>
                     </div>
                     <div className="text-right">
@@ -494,17 +504,39 @@ export function App() {
                 </div>
               </div>
 
-              {/* SECTION 2 (SUPPORTING FEATURES): SURFACE TELEMETRY & 7-DAY OBSERVATIONS */}
-              <div className="flex items-center justify-between pt-2 border-t border-[var(--border-card)]">
-                <h3 className="text-sm font-bold text-[var(--text-secondary)]">Surface Telemetry &amp; 7-Day Observations</h3>
+              {/* SECTION 2 (REAL-TIME LOCATION WEATHER): LIVE TELEMETRY & 7-DAY OBSERVATIONS */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-card)]">
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                    Real-Time Location Weather • {dash.location.city}, {dash.location.country}
+                  </h3>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Lat {dash.location.lat.toFixed(2)}°, Lon {dash.location.lon.toFixed(2)}° • {dash.location.region}
+                  </p>
+                </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">OPEN-METEO API</span>
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">
+                    📍 LIVE LOCATION DATA
+                  </span>
                   <span className="text-[11px] text-emerald-500 font-medium">● Synced: {lastSynced}</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div className="lg:col-span-4 space-y-3">
+                  <div className={`${cardCls} p-4 flex items-center justify-between`}>
+                    <div className="flex items-center gap-3">
+                      <WeatherIcon cat={dash.current.wmo_cat} className="w-9 h-9" />
+                      <div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-sky-400">Live Observed Sky</div>
+                        <div className="text-lg font-bold text-[var(--text-primary)]">{dash.current.temp}°C • {dash.current.wmo_desc}</div>
+                      </div>
+                    </div>
+                    <div className="text-right text-[11px] text-[var(--text-muted)]">
+                      <div>RH {dash.current.humidity}%</div>
+                      <div>{dash.current.pressure} hPa</div>
+                    </div>
+                  </div>
                   <div className={`${cardCls} p-4`}>
                     <div className="text-xs font-semibold text-[var(--text-secondary)] mb-1">Diurnal Temperature Curve</div>
                     <TempCurveSvg temps={dash.diurnal} />
