@@ -625,9 +625,71 @@ def run_timesfm_forecast(lat: float = 18.52, lon: float = 73.85, horizon: int = 
         raise HTTPException(status_code=500, detail=str(e))
 
 
+_FIGURE_META = {
+    "01_target_class_balance.png": {
+        "stage": "Stage A & C", "co": "CO1 L3",
+        "title": "Ground-Truth Target Class Balance",
+        "insight": "Exact 15,000 samples per class (25.0% each across 60,000 global records) prevents majority-class bias."
+    },
+    "02_correlation_heatmap.png": {
+        "stage": "Stage B & C", "co": "CO1 L3",
+        "title": "Pearson Correlation Matrix",
+        "insight": "Strong physical coupling: Temperature–Dewpoint (r = +0.93), Humidity–Visibility (r = -0.82), Altitude–Pressure (r = -1.00)."
+    },
+    "03_psychrometric_phase_space.png": {
+        "stage": "Stage C", "co": "CO1 L3",
+        "title": "Psychrometric Phase Space (T vs Td)",
+        "insight": "Rainy events hug the T = Td saturation line (RH > 85%), Snowy events stay below 0°C, and Sunny days show wide dewpoint depression."
+    },
+    "04_pressure_distribution_by_class.png": {
+        "stage": "Stage C", "co": "CO1 L3",
+        "title": "Atmospheric Pressure Distribution",
+        "insight": "Stormy/Rainy fronts show lower barometric medians, while Alpine/Snowy stations reflect elevation-adjusted pressure drops."
+    },
+    "05_climate_region_distribution.png": {
+        "stage": "Stage C", "co": "CO1 L3",
+        "title": "Climate Zone vs. Weather Class",
+        "insight": "Snowy observations concentrate in Alpine & Nordic zones; Equatorial & Maritime stations are dominated by Rainy and Sunny regimes."
+    },
+    "06_cv_and_feature_importance.png": {
+        "stage": "Stage E & F", "co": "CO2 L3-L4",
+        "title": "5-Fold Stratified CV & Feature Importance",
+        "insight": "Tree ensembles sustain ~99.9%+ CV accuracy with tiny variance; Precipitation, Temperature, Humidity, and Dewpoint drive decisions."
+    },
+    "07_confusion_matrix_unseen.png": {
+        "stage": "Stage G", "co": "CO3 L5",
+        "title": "Unseen Test Confusion Matrix (12,000 Samples)",
+        "insight": "Near-zero cross-class confusion across all 4 weather states on the held-out 20% stratified test split."
+    },
+    "08_roc_auc_and_model_comparison.png": {
+        "stage": "Stage G", "co": "CO3 L5",
+        "title": "Multi-Class ROC-AUC & Latency Benchmark",
+        "insight": "One-vs-Rest ROC-AUC reaches 1.000 across all classes; Random Forest & HistGB achieve 100% accuracy at <0.006 ms/sample."
+    },
+    "09_multihorizon_regressor_parity.png": {
+        "stage": "Stage H", "co": "CO4 L5",
+        "title": "Multi-Horizon Regressor Validation",
+        "insight": "RandomForestRegressors accurately forecast +24h Temp, +72h Temp, and +24h Sea-Level Pressure along the y = x parity line."
+    },
+    "10_kmeans_regime_clusters_pca.png": {
+        "stage": "Stage H", "co": "CO4 L5",
+        "title": "Unsupervised K-Means Regimes & Anomaly Detection",
+        "insight": "PCA projection reveals 4 distinct meteorological regimes (K-Means) with Isolation Forest flagging extreme atmospheric outliers."
+    },
+}
+
+
 @app.get("/api/analytics", tags=["Frontend API"])
 def get_analytics_data():
     comp = pd.read_csv(os.path.join(REPORTS_DIR, "model_comparison_summary.csv")).to_dict(orient="records") if os.path.exists(os.path.join(REPORTS_DIR, "model_comparison_summary.csv")) else []
     lb = pd.read_csv(os.path.join(REPORTS_DIR, "weather_5k_leaderboard.csv")).to_dict(orient="records") if os.path.exists(os.path.join(REPORTS_DIR, "weather_5k_leaderboard.csv")) else []
     figs = sorted([f for f in os.listdir(FIGURES_DIR) if f.endswith(".png")]) if os.path.exists(FIGURES_DIR) else []
-    return {"comparison": comp, "leaderboard": lb, "figures": [f"/figures/{f}" for f in figs]}
+    return {
+        "comparison": comp,
+        "leaderboard": lb,
+        "figures": [f"/figures/{f}" for f in figs],
+        "figure_items": [
+            {"url": f"/figures/{f}", "filename": f, **_FIGURE_META.get(f, {"stage": "Analytics", "co": "CO1-CO4", "title": f, "insight": ""})}
+            for f in figs
+        ],
+    }

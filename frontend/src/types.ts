@@ -127,8 +127,18 @@ export interface TimesFMResult {
   series: TimesFMPoint[];
 }
 
+export interface FigureItem {
+  url: string;
+  filename: string;
+  stage: string;
+  co: string;
+  title: string;
+  insight: string;
+}
+
 export interface AnalyticsData {
   comparison: Record<string, string | number>[];
   leaderboard: Record<string, string | number>[];
   figures: string[];
+  figure_items?: FigureItem[];
 }
