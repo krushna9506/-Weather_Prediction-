@@ -49,3 +49,6 @@ desktop.ini
 # Logs and runtime databases
 *.log
 *.sqlite3
+
+# Keep built React frontend for Hugging Face Gradio Space deployment
+!frontend/dist/
