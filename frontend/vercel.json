@@ -2,15 +2,15 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://skycast-ml-api.onrender.com/api/$1"
+      "destination": "https://widely-predictions-felt-receptors.trycloudflare.com"
     },
     {
       "source": "/figures/(.*)",
-      "destination": "https://skycast-ml-api.onrender.com/figures/$1"
+      "destination": "https://widely-predictions-felt-receptors.trycloudflare.com/figures/$1"
     },
     {
       "source": "/predict(.*)",
-      "destination": "https://skycast-ml-api.onrender.com/predict$1"
+      "destination": "https://widely-predictions-felt-receptors.trycloudflare.com/predict$1"
     }
   ]
 }
