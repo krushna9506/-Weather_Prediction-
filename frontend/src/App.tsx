@@ -334,8 +334,8 @@ export function App() {
                   <div className="flex items-start justify-between">
                     <div>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-amber-500">Primary ML Classifier</span>
-                      <h2 className="text-xl font-bold text-[var(--text-primary)] mt-0.5">{dash.location.city}, {dash.location.country}</h2>
-                      <p className="text-xs text-[var(--text-muted)]">Random Forest (60k WEATHER-5K Trained)</p>
+                      <h2 className="text-xl font-bold text-[var(--text-primary)] mt-0.5">Random Forest Model</h2>
+                      <p className="text-xs text-[var(--text-muted)]">60k WEATHER-5K Trained • Input: {dash.location.city}, {dash.location.country}</p>
                     </div>
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
                       ● LIVE ML
