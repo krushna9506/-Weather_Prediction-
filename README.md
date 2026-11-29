@@ -1,15 +1,3 @@
----
-title: SkyCast ML
-emoji: 🌦️
-colorFrom: yellow
-colorTo: blue
-sdk: gradio
-sdk_version: 5.20.0
-python_version: "3.11"
-app_file: hf_space.py
-pinned: false
----
-
 # Intelligent Weather Pattern AI Classification System (WEATHER-5K Edition)
 
 [![Python Version](https://img.shields.io/badge/Python-3.11%20%7C%203.14-blue.svg)](https://www.python.org/)
