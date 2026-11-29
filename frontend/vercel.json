@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://widely-predictions-felt-receptors.trycloudflare.com"
+      "destination": "https://widely-predictions-felt-receptors.trycloudflare.com/api/$1"
     },
     {
       "source": "/figures/(.*)",
