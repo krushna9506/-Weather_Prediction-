@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://skycast-ml-api.onrender.com/api/$1"
+    },
+    {
+      "source": "/figures/(.*)",
+      "destination": "https://skycast-ml-api.onrender.com/figures/$1"
+    },
+    {
+      "source": "/predict(.*)",
+      "destination": "https://skycast-ml-api.onrender.com/predict$1"
+    }
+  ]
+}

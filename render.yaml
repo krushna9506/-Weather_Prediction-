@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: skycast-ml-api
+    runtime: python
+    plan: standard # 2 GB RAM required for TimesFM 3.0 (1.23 GB); free tier (512 MB) only fits the 9 scikit-learn models
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: HF_HOME
+        value: "/tmp/huggingface"
