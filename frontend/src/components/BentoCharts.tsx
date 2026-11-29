@@ -93,18 +93,24 @@ export const TimesFmChartSvg: React.FC<{ series: TimesFMPoint[] }> = ({ series }
   const midVal = (min + max) / 2;
   const hp = hoverIdx !== null ? series[hoverIdx] : null;
 
+  const hitW = (W - padX * 2) / Math.max(series.length - 1, 1);
+
   return (
     <div className="space-y-1.5">
-      {hp && (
-        <div className="flex flex-wrap items-center gap-3 text-[11px] px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-amber-500/30">
-          <span className="font-bold text-[var(--text-primary)]">{hp.time}</span>
-          <span className="text-amber-500 font-semibold">TimesFM: {hp.timesfm.toFixed(1)}°C</span>
-          <span className="text-[var(--text-muted)]">P10–P90: {hp.low.toFixed(1)}°–{hp.high.toFixed(1)}°C</span>
-          <span className="text-sky-500 font-semibold">Observed: {hp.nwp.toFixed(1)}°C</span>
-          <span className="text-emerald-500 font-semibold">Δ {(hp.timesfm - hp.nwp >= 0 ? '+' : '')}{(hp.timesfm - hp.nwp).toFixed(1)}°C</span>
-        </div>
-      )}
-      <svg viewBox={`0 0 ${W} ${H + 22}`} className="w-full h-52">
+      <div className="h-7 flex flex-wrap items-center gap-3 text-[11px] px-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-card)] overflow-hidden">
+        {hp ? (
+          <>
+            <span className="font-bold text-[var(--text-primary)]">{hp.time}</span>
+            <span className="text-amber-500 font-semibold">TimesFM: {hp.timesfm.toFixed(1)}°C</span>
+            <span className="text-[var(--text-muted)]">P10–P90: {hp.low.toFixed(1)}°–{hp.high.toFixed(1)}°C</span>
+            <span className="text-sky-500 font-semibold">Observed: {hp.nwp.toFixed(1)}°C</span>
+            <span className="text-emerald-500 font-semibold">Δ {(hp.timesfm - hp.nwp >= 0 ? '+' : '')}{(hp.timesfm - hp.nwp).toFixed(1)}°C</span>
+          </>
+        ) : (
+          <span className="text-[var(--text-muted)]">Move cursor over the curve to inspect hourly TimesFM forecast vs. observed values</span>
+        )}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H + 22}`} className="w-full h-52" onMouseLeave={() => setHoverIdx(null)}>
         {[min + 1, midVal, max - 1].map((g, gi) => (
           <g key={gi}>
             <line x1={padX} y1={yAt(g)} x2={W - padX} y2={yAt(g)} stroke="var(--border-card)" strokeDasharray="3 3" opacity={0.55} />
@@ -118,8 +124,8 @@ export const TimesFmChartSvg: React.FC<{ series: TimesFMPoint[] }> = ({ series }
           <line x1={xAt(hoverIdx)} y1={padY} x2={xAt(hoverIdx)} y2={H - padY} stroke="var(--text-muted)" strokeDasharray="2 2" />
         )}
         {series.map((s, idx) => (
-          <g key={idx} className="cursor-pointer" onMouseEnter={() => setHoverIdx(idx)} onMouseLeave={() => setHoverIdx(null)}>
-            <rect x={xAt(idx) - 10} y={padY} width="20" height={H - padY * 2} fill="transparent" />
+          <g key={idx} className="cursor-pointer" onMouseEnter={() => setHoverIdx(idx)}>
+            <rect x={xAt(idx) - hitW / 2} y={padY} width={hitW} height={H - padY * 2} fill="transparent" />
             {hoverIdx === idx && (
               <>
                 <circle cx={xAt(idx)} cy={yAt(s.timesfm)} r="4.5" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="1.5" />
