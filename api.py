@@ -493,7 +493,7 @@ def get_dashboard_weather(lat: float = 18.52, lon: float = 73.85, alt: float = 5
         f"pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,"
         f"cloud_cover,uv_index,visibility,weather_code"
         f"&hourly=temperature_2m,precipitation_probability,wind_speed_10m"
-        f"&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=7&timezone=auto"
+        f"&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&forecast_days=7&timezone=auto"
     )
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "SkyCastAI/4.0"}), timeout=5.0) as r:
@@ -539,7 +539,7 @@ def get_dashboard_weather(lat: float = 18.52, lon: float = 73.85, alt: float = 5
             "dewpoint": round(clean_dict["Dewpoint"], 1), "humidity": clean_dict["Humidity"],
             "pressure": round(clean_dict["Atmospheric Pressure"], 1), "wind_speed": round(clean_dict["Wind Speed"], 1),
             "wind_gusts": round(float(cur.get("wind_gusts_10m", clean_dict["Wind Speed"])), 1), "wind_dir": round(clean_dict["Wind Direction"], 0),
-            "uv": round(float(cur.get("uv_index", 0.0)), 1), "visibility": round(min(25.0, cur.get("visibility", 10000.0) / 1000.0), 1),
+            "uv": round(float(cur.get("uv_index", 0.0)), 1), "uv_max": round(float((daily.get("uv_index_max") or [0.0])[0] or 0.0), 1), "visibility": round(min(25.0, cur.get("visibility", 10000.0) / 1000.0), 1),
             "precip_prob": round(precip_pct, 0), "cloud": cloud, "cloud_pct": int(cc), "wmo_desc": wmo_desc, "wmo_cat": wmo_cat,
             "sunrise": daily.get("sunrise", [""])[0], "sunset": daily.get("sunset", [""])[0], "timestamp": cur.get("time"),
         },

@@ -582,9 +582,16 @@ export function App() {
                       </div>
                     </div>
                     <div className={`${cardCls} p-3.5 flex flex-col justify-between h-24`}>
-                      <div className="text-xs font-semibold text-[var(--text-secondary)]">UV &amp; Solar</div>
+                      <div className="flex justify-between text-xs font-semibold text-[var(--text-secondary)]">
+                        <span>UV &amp; Solar</span>
+                        {dash.current.uv_max !== undefined && (
+                          <span className="text-[10px] text-[var(--text-muted)] font-medium">Peak {dash.current.uv_max} UV</span>
+                        )}
+                      </div>
                       <div className="flex justify-between items-baseline">
-                        <span className="text-xl font-bold text-amber-500">{dash.current.uv} <span className="text-xs text-[var(--text-muted)] font-normal">UV</span></span>
+                        <span className="text-xl font-bold text-amber-500">
+                          {dash.current.uv} <span className="text-xs text-[var(--text-muted)] font-normal">UV{dash.current.uv === 0 ? ' (Night)' : ''}</span>
+                        </span>
                         <span className="text-[11px] text-[var(--text-muted)]">{formatTime12(dash.current.sunrise)} / {formatTime12(dash.current.sunset)}</span>
                       </div>
                     </div>

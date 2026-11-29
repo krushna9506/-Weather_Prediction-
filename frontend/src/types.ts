@@ -66,6 +66,7 @@ export interface DashboardData {
     wind_gusts: number;
     wind_dir: number;
     uv: number;
+    uv_max?: number;
     visibility: number;
     precip_prob: number;
     cloud: string;
