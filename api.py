@@ -16,6 +16,7 @@ import pandas as pd
 from typing import List, Dict, Any, Optional
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -39,9 +40,13 @@ ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 MODELS_DIR = os.path.join(ROOT_DIR, "models")
 FIGURES_DIR = os.path.join(ROOT_DIR, "outputs", "figures")
 REPORTS_DIR = os.path.join(ROOT_DIR, "outputs", "reports")
+FRONTEND_DIST = os.path.join(ROOT_DIR, "frontend", "dist")
+FRONTEND_ASSETS = os.path.join(FRONTEND_DIST, "assets")
 
 if os.path.exists(FIGURES_DIR):
     app.mount("/figures", StaticFiles(directory=FIGURES_DIR), name="figures")
+if os.path.exists(FRONTEND_ASSETS):
+    app.mount("/assets", StaticFiles(directory=FRONTEND_ASSETS), name="frontend_assets")
 
 def get_path(fname):
     p1 = os.path.join(MODELS_DIR, fname)
@@ -231,10 +236,13 @@ def transform_to_features(clean_dict: Dict[str, Any]) -> pd.DataFrame:
 
 @app.get("/", tags=["Overview"])
 def root():
+    index_html = os.path.join(FRONTEND_DIST, "index.html")
+    if os.path.exists(index_html):
+        return FileResponse(index_html)
     return {
-        "service": "SkyCast AI - WEATHER-5K Global Station Forecasting Microservice",
+        "service": "SkyCast ML - WEATHER-5K Global Station Forecasting Microservice",
         "benchmark": "WEATHER-5K Global Station Weather Forecasting (taohan10200/WEATHER-5K)",
-        "version": "3.0.0",
+        "version": "4.0.0",
         "training_dataset_size": "60,000 global station records",
         "test_accuracy": "100.00%",
         "status": "Operational" if artifacts_ready else "Degraded",
