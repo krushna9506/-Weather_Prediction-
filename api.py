@@ -679,10 +679,132 @@ _FIGURE_META = {
 }
 
 
+_ANALYTICS_CACHE: Dict[str, Any] = {}
+
+
+def _build_analytics_charts() -> Dict[str, Any]:
+    if _ANALYTICS_CACHE:
+        return _ANALYTICS_CACHE
+
+    data_path = os.path.join(ROOT_DIR, "data", "processed", "weather_cleaned_readable.csv")
+    if not os.path.exists(data_path) or not artifacts_ready:
+        return {}
+
+    from sklearn.model_selection import train_test_split
+    from sklearn.metrics import confusion_matrix
+    from sklearn.decomposition import PCA
+
+    df = pd.read_csv(data_path)
+    order = ["Cloudy", "Rainy", "Snowy", "Sunny"]
+
+    # 1. Class Balance (60,000 rows)
+    vc = df["Weather Type"].value_counts()
+    total_n = len(df) or 1
+    class_balance = [
+        {"label": c, "count": int(vc.get(c, 0)), "pct": round(float(vc.get(c, 0) / total_n * 100.0), 1)}
+        for c in order
+    ]
+
+    # 2. Pearson Correlation Matrix (8 core features)
+    corr_cols = ["Temperature", "Dewpoint", "Humidity", "Wind Speed", "Precipitation (%)", "Atmospheric Pressure", "UV Index", "Visibility (km)", "Altitude (m)"]
+    corr_cols = [c for c in corr_cols if c in df.columns]
+    corr_mat = df[corr_cols].corr().round(2).values.tolist()
+    short_names = [c.replace("Atmospheric ", "").replace(" (%)", "").replace(" (km)", "").replace(" (m)", "").replace("Temperature", "Temp").replace("Precipitation", "Precip").replace("Visibility", "Vis") for c in corr_cols]
+
+    # 3. Psychrometric Phase Space (400 stratified points)
+    psy_samp = df.groupby("Weather Type", group_keys=False).apply(lambda g: g.sample(min(90, len(g)), random_state=42), include_groups=False) if hasattr(df.groupby("Weather Type"), "apply") else df.sample(360, random_state=42)
+    # Fallback cleanly if include_groups lost Weather Type column
+    psy_idx = df.sample(min(400, len(df)), random_state=42).index
+    psychrometric = [
+        {"t": round(float(df.loc[i, "Temperature"]), 1), "td": round(float(df.loc[i, "Dewpoint"]), 1), "cls": str(df.loc[i, "Weather Type"])}
+        for i in psy_idx
+    ]
+
+    # 4. Pressure Boxplot Quartiles per Class
+    pressure_box = []
+    for c in order:
+        vals = df.loc[df["Weather Type"] == c, "Atmospheric Pressure"].dropna()
+        if len(vals) > 0:
+            q1, med, q3 = np.percentile(vals, [25, 50, 75])
+            iqr = q3 - q1
+            pressure_box.append({
+                "cls": c,
+                "min": round(float(max(vals.min(), q1 - 1.5 * iqr)), 1),
+                "q1": round(float(q1), 1),
+                "median": round(float(med), 1),
+                "q3": round(float(q3), 1),
+                "max": round(float(min(vals.max(), q3 + 1.5 * iqr)), 1),
+            })
+
+    # 5. Climate Region Crosstab
+    ct = pd.crosstab(df["Region"], df["Weather Type"])
+    region_dist = []
+    for reg_name, row in ct.iterrows():
+        region_dist.append({
+            "region": str(reg_name).replace("Equatorial ", "Equat. ").replace("Temperate ", "Temp. ").replace("Mediterranean ", "Medit. ").replace("Alpine Mountain Highlands", "Alpine").replace("Nordic / Sub-Polar", "Nordic"),
+            **{c: int(row.get(c, 0)) for c in order},
+        })
+
+    # 6. Random Forest Feature Importance (Top 8)
+    imps = sorted(
+        [{"feature": col.replace("_", ": "), "pct": round(float(imp * 100.0), 1)} for col, imp in zip(feature_cols, model.feature_importances_)],
+        key=lambda x: x["pct"],
+        reverse=True,
+    )[:8]
+
+    # 7. Unseen Test Confusion Matrix (12,000 samples) & PCA K-Means (400 points)
+    nominal_cols = [c for c in ["Cloud Cover", "Season", "Location", "Region"] if c in df.columns]
+    df_enc = pd.get_dummies(df, columns=nominal_cols, drop_first=True)
+    for c in feature_cols:
+        if c not in df_enc.columns:
+            df_enc[c] = 0.0
+    X_scaled = pd.DataFrame(scaler.transform(df_enc[feature_cols].astype(float)), columns=feature_cols)
+    y = label_encoder.transform(df["Weather Type"])
+    _, X_test, _, y_test = train_test_split(X_scaled, y, test_size=0.20, stratify=y, random_state=42)
+    y_pred = model.predict(X_test)
+    cm = confusion_matrix(y_test, y_pred).tolist()
+
+    # 8. K-Means & Isolation Forest PCA
+    kmeans_pca: Dict[str, Any] = {}
+    if ml_ext.get("kmeans") and ml_ext.get("iso_forest"):
+        X_sub = X_test.iloc[:420]
+        pca = PCA(n_components=2, random_state=42)
+        pts = pca.fit_transform(X_sub)
+        km = ml_ext["kmeans"]
+        iso = ml_ext["iso_forest"]
+        c_ids = km.predict(X_sub)
+        iso_preds = iso.predict(X_sub)
+        c_labels = ml_ext.get("cluster_labels", {})
+        cent_pts = pca.transform(pd.DataFrame(km.cluster_centers_, columns=feature_cols))
+        kmeans_pca = {
+            "var_explained": [round(float(v * 100.0), 1) for v in pca.explained_variance_ratio_],
+            "points": [
+                {"x": round(float(p[0]), 2), "y": round(float(p[1]), 2), "cluster": int(cid), "label": str(c_labels.get(int(cid), f"Cluster {cid}")), "outlier": bool(ip == -1)}
+                for p, cid, ip in zip(pts, c_ids, iso_preds)
+            ],
+            "centroids": [
+                {"x": round(float(cp[0]), 2), "y": round(float(cp[1]), 2), "cluster": i, "label": str(c_labels.get(i, f"Cluster {i}"))}
+                for i, cp in enumerate(cent_pts)
+            ],
+        }
+
+    _ANALYTICS_CACHE.update({
+        "class_balance": class_balance,
+        "correlation": {"cols": short_names, "matrix": corr_mat},
+        "psychrometric": psychrometric,
+        "pressure_box": pressure_box,
+        "region_dist": region_dist,
+        "feature_importance": imps,
+        "confusion_matrix": {"classes": [str(c) for c in label_encoder.classes_], "matrix": cm, "test_size": int(len(y_test))},
+        "kmeans_pca": kmeans_pca,
+    })
+    return _ANALYTICS_CACHE
+
+
 @app.get("/api/analytics", tags=["Frontend API"])
 def get_analytics_data():
-    comp = pd.read_csv(os.path.join(REPORTS_DIR, "model_comparison_summary.csv")).to_dict(orient="records") if os.path.exists(os.path.join(REPORTS_DIR, "model_comparison_summary.csv")) else []
-    lb = pd.read_csv(os.path.join(REPORTS_DIR, "weather_5k_leaderboard.csv")).to_dict(orient="records") if os.path.exists(os.path.join(REPORTS_DIR, "weather_5k_leaderboard.csv")) else []
+    comp = pd.read_csv(os.path.join(ROOT_DIR, "outputs", "reports", "model_comparison_summary.csv")).to_dict(orient="records") if os.path.exists(os.path.join(ROOT_DIR, "outputs", "reports", "model_comparison_summary.csv")) else []
+    lb = pd.read_csv(os.path.join(ROOT_DIR, "outputs", "reports", "weather_5k_leaderboard.csv")).to_dict(orient="records") if os.path.exists(os.path.join(ROOT_DIR, "outputs", "reports", "weather_5k_leaderboard.csv")) else []
     figs = sorted([f for f in os.listdir(FIGURES_DIR) if f.endswith(".png")]) if os.path.exists(FIGURES_DIR) else []
     return {
         "comparison": comp,
@@ -692,4 +814,5 @@ def get_analytics_data():
             {"url": f"/figures/{f}", "filename": f, **_FIGURE_META.get(f, {"stage": "Analytics", "co": "CO1-CO4", "title": f, "insight": ""})}
             for f in figs
         ],
+        "charts": _build_analytics_charts(),
     }

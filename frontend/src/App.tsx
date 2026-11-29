@@ -8,6 +8,7 @@ import type {
 } from './types';
 import { TempCurveSvg, TimesFmChartSvg } from './components/BentoCharts';
 import { RadarMapView } from './components/RadarMapView';
+import { AnalyticsCharts } from './components/AnalyticsCharts';
 
 const WeatherIcon: React.FC<{ cat: string; className?: string }> = ({ cat, className = 'w-8 h-8' }) => {
   if (cat === 'Sunny') return <Sun className={`${className} text-amber-500`} />;
@@ -752,26 +753,14 @@ export function App() {
         {/* ================================================================ */}
         {page === 'analytics' && analytics && (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {(analytics.figure_items && analytics.figure_items.length > 0
-                ? analytics.figure_items
-                : analytics.figures.map((fig) => ({ url: fig, filename: fig, stage: 'Analytics', co: 'CO1–CO4', title: fig, insight: '' }))
-              ).map((item) => (
-                <div key={item.url} className={`${cardCls} p-4 flex flex-col gap-3`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[var(--text-primary)]">{item.title}</span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">{item.stage}</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">{item.co}</span>
-                    </div>
-                  </div>
-                  <img src={item.url} alt={item.title} className="w-full rounded-xl bg-white" />
-                  {item.insight && (
-                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{item.insight}</p>
-                  )}
-                </div>
-              ))}
-            </div>
+            {analytics.charts && (
+              <AnalyticsCharts
+                charts={analytics.charts}
+                comparison={analytics.comparison}
+                dash={dash}
+                stations={stations}
+              />
+            )}
 
             {analytics.leaderboard.length > 0 && (
               <div className={`${cardCls} overflow-hidden`}>

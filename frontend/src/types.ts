@@ -136,9 +136,25 @@ export interface FigureItem {
   insight: string;
 }
 
+export interface AnalyticsChartsData {
+  class_balance: { label: string; count: number; pct: number }[];
+  correlation: { cols: string[]; matrix: number[][] };
+  psychrometric: { t: number; td: number; cls: string }[];
+  pressure_box: { cls: string; min: number; q1: number; median: number; q3: number; max: number }[];
+  region_dist: Record<string, string | number>[];
+  feature_importance: { feature: string; pct: number }[];
+  confusion_matrix: { classes: string[]; matrix: number[][]; test_size: number };
+  kmeans_pca: {
+    var_explained?: number[];
+    points?: { x: number; y: number; cluster: number; label: string; outlier: boolean }[];
+    centroids?: { x: number; y: number; cluster: number; label: string }[];
+  };
+}
+
 export interface AnalyticsData {
   comparison: Record<string, string | number>[];
   leaderboard: Record<string, string | number>[];
   figures: string[];
   figure_items?: FigureItem[];
+  charts?: AnalyticsChartsData;
 }
