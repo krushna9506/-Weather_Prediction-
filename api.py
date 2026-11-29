@@ -312,7 +312,7 @@ def predict_live_weather(
     if not artifacts_ready:
         raise HTTPException(status_code=503, detail="Model artifacts unavailable.")
 
-    url = f"https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&current=temperature_2m,relative_humidity_2m,dew_point_2m,surface_pressure,wind_speed_10m,wind_direction_10m,precipitation,cloud_cover,uv_index,visibility"
+    url = f"https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&current=temperature_2m,relative_humidity_2m,dew_point_2m,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,precipitation,cloud_cover,uv_index,visibility"
     req = urllib.request.Request(url, headers={'User-Agent': 'SkyCastAI/2.0'})
     try:
         with urllib.request.urlopen(req, timeout=4.0) as r:
@@ -352,7 +352,7 @@ def predict_live_weather(
         "Wind Speed": float(cur.get('wind_speed_10m', 10.0)),
         "Wind Direction": float(cur.get('wind_direction_10m', 180.0)),
         "Precipitation (%)": float(min(100.0, cur.get('precipitation', 0.0) * 20.0)),
-        "Atmospheric Pressure": float(cur.get('surface_pressure', 1013.25)),
+        "Atmospheric Pressure": float(cur.get('pressure_msl') or cur.get('surface_pressure') or 1013.25),
         "UV Index": int(cur.get('uv_index', 3)),
         "Visibility (km)": float(min(20.0, cur.get('visibility', 10000.0) / 1000.0)),
         "Cloud Cover": cloud
@@ -490,7 +490,7 @@ def get_dashboard_weather(lat: float = 18.52, lon: float = 73.85, alt: float = 5
     url = (
         f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
         f"&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,"
-        f"surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,"
+        f"pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,"
         f"cloud_cover,uv_index,visibility,weather_code"
         f"&hourly=temperature_2m,precipitation_probability,wind_speed_10m"
         f"&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=7&timezone=auto"
@@ -517,10 +517,10 @@ def get_dashboard_weather(lat: float = 18.52, lon: float = 73.85, alt: float = 5
         "Temperature": float(cur.get("temperature_2m") or 20.0), "Dewpoint": float(cur.get("dew_point_2m") or 15.0),
         "Humidity": int(cur.get("relative_humidity_2m") or 60), "Wind Speed": float(cur.get("wind_speed_10m") or 10.0),
         "Wind Direction": float(cur.get("wind_direction_10m") or 180.0), "Precipitation (%)": precip_pct,
-        "Atmospheric Pressure": float(cur.get("surface_pressure") or 1013.25), "UV Index": int(round(float(cur.get("uv_index") or 0.0))),
+        "Atmospheric Pressure": float(cur.get("pressure_msl") or cur.get("surface_pressure") or 1013.25), "UV Index": int(round(float(cur.get("uv_index") or 0.0))),
         "Visibility (km)": float(min(20.0, (cur.get("visibility") or 10000.0) / 1000.0)), "Cloud Cover": cloud,
     }
-    pred_class, conf, probs = _run_ai_calibrated(clean_dict, wmo_cat=wmo_cat)
+    pred_class, conf, probs = _run_ai_calibrated(clean_dict, wmo_cat=None)
     ml_suite = _analyze_ml_suite(transform_to_features(clean_dict))
 
     h_temps = hourly.get("temperature_2m", [])
@@ -561,7 +561,7 @@ def get_global_network(force: bool = False):
         url = (
             f"https://api.open-meteo.com/v1/forecast?latitude={s['lat']}&longitude={s['lon']}"
             f"&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,"
-            f"surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,uv_index,visibility,weather_code"
+            f"pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,uv_index,visibility,weather_code"
             f"&hourly=precipitation_probability&forecast_days=1"
         )
         try:
@@ -578,10 +578,10 @@ def get_global_network(force: bool = False):
                 "Temperature": float(cur.get("temperature_2m", 20.0)), "Dewpoint": float(cur.get("dew_point_2m", 12.0)),
                 "Humidity": int(cur.get("relative_humidity_2m", 60)), "Wind Speed": float(cur.get("wind_speed_10m", 10.0)),
                 "Wind Direction": float(cur.get("wind_direction_10m", 180.0)), "Precipitation (%)": float(pp[0]) if (pp and pp[0] is not None) else 0.0,
-                "Atmospheric Pressure": float(cur.get("surface_pressure", 1013.0)), "UV Index": int(round(float(cur.get("uv_index", 3)))),
+                "Atmospheric Pressure": float(cur.get("pressure_msl") or cur.get("surface_pressure") or 1013.0), "UV Index": int(round(float(cur.get("uv_index", 3)))),
                 "Visibility (km)": float(min(20.0, cur.get("visibility", 10000.0) / 1000.0)), "Cloud Cover": cloud,
             }
-            pred, conf, _ = _run_ai_calibrated(clean, wmo_cat=wmo_cat)
+            pred, conf, _ = _run_ai_calibrated(clean, wmo_cat=None)
             return {
                 **s, "temp": round(clean["Temperature"], 1), "feels_like": round(float(cur.get("apparent_temperature", clean["Temperature"])), 1),
                 "humidity": clean["Humidity"], "pressure": round(clean["Atmospheric Pressure"], 1),

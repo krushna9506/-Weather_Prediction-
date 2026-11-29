@@ -496,7 +496,10 @@ export function App() {
               {/* SECTION 2 (SUPPORTING FEATURES): SURFACE TELEMETRY & 7-DAY OBSERVATIONS */}
               <div className="flex items-center justify-between pt-2 border-t border-[var(--border-card)]">
                 <h3 className="text-sm font-bold text-[var(--text-secondary)]">Surface Telemetry &amp; 7-Day Observations</h3>
-                <span className="text-[11px] text-emerald-500 font-medium">● Synced: {lastSynced}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">OPEN-METEO API</span>
+                  <span className="text-[11px] text-emerald-500 font-medium">● Synced: {lastSynced}</span>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
