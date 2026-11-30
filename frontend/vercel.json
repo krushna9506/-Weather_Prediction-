@@ -2,15 +2,15 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://guidance-wives-older-threats.trycloudflare.com/api/$1"
+      "destination": "https://initiative-distinguished-demanding-questionnaire.trycloudflare.com/api/$1"
     },
     {
       "source": "/figures/(.*)",
-      "destination": "https://guidance-wives-older-threats.trycloudflare.com/figures/$1"
+      "destination": "https://initiative-distinguished-demanding-questionnaire.trycloudflare.com/figures/$1"
     },
     {
       "source": "/predict(.*)",
-      "destination": "https://guidance-wives-older-threats.trycloudflare.com/predict$1"
+      "destination": "https://initiative-distinguished-demanding-questionnaire.trycloudflare.com/predict$1"
     }
   ]
 }
