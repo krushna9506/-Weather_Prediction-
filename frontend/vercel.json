@@ -2,15 +2,15 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://widely-predictions-felt-receptors.trycloudflare.com/api/$1"
+      "destination": "https://distributor-lesson-fortune-trusted.trycloudflare.com/api/$1"
     },
     {
       "source": "/figures/(.*)",
-      "destination": "https://widely-predictions-felt-receptors.trycloudflare.com/figures/$1"
+      "destination": "https://distributor-lesson-fortune-trusted.trycloudflare.com/figures/$1"
     },
     {
       "source": "/predict(.*)",
-      "destination": "https://widely-predictions-felt-receptors.trycloudflare.com/predict$1"
+      "destination": "https://distributor-lesson-fortune-trusted.trycloudflare.com/predict$1"
     }
   ]
 }
