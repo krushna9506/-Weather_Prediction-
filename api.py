@@ -7,6 +7,8 @@ Aligned with WEATHER-5K Global Station Architecture (5,672 Stations Worldwide)
 import os
 import time
 import json
+import warnings
+warnings.filterwarnings("ignore", category=UserWarning)
 import datetime
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
