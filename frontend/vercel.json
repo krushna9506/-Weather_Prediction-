@@ -2,15 +2,15 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://headphones-depending-engineering-ship.trycloudflare.com/api/$1"
+      "destination": "https://guidance-wives-older-threats.trycloudflare.com/api/$1"
     },
     {
       "source": "/figures/(.*)",
-      "destination": "https://headphones-depending-engineering-ship.trycloudflare.com/figures/$1"
+      "destination": "https://guidance-wives-older-threats.trycloudflare.com/figures/$1"
     },
     {
       "source": "/predict(.*)",
-      "destination": "https://headphones-depending-engineering-ship.trycloudflare.com/predict$1"
+      "destination": "https://guidance-wives-older-threats.trycloudflare.com/predict$1"
     }
   ]
 }
