@@ -2,15 +2,15 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://formerly-incorporate-catalogs-inexpensive.trycloudflare.com/api/$1"
+      "destination": "https://premium-shell-consist-wells.trycloudflare.com/api/$1"
     },
     {
       "source": "/figures/(.*)",
-      "destination": "https://formerly-incorporate-catalogs-inexpensive.trycloudflare.com/figures/$1"
+      "destination": "https://premium-shell-consist-wells.trycloudflare.com/figures/$1"
     },
     {
       "source": "/predict(.*)",
-      "destination": "https://formerly-incorporate-catalogs-inexpensive.trycloudflare.com/predict$1"
+      "destination": "https://premium-shell-consist-wells.trycloudflare.com/predict$1"
     }
   ]
 }
