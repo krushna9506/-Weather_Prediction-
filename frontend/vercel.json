@@ -2,15 +2,15 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://inkjet-wins-bra-toronto.trycloudflare.com/api/$1"
+      "destination": "https://threshold-melbourne-game-extraction.trycloudflare.com/api/$1"
     },
     {
       "source": "/figures/(.*)",
-      "destination": "https://inkjet-wins-bra-toronto.trycloudflare.com/figures/$1"
+      "destination": "https://threshold-melbourne-game-extraction.trycloudflare.com/figures/$1"
     },
     {
       "source": "/predict(.*)",
-      "destination": "https://inkjet-wins-bra-toronto.trycloudflare.com/predict$1"
+      "destination": "https://threshold-melbourne-game-extraction.trycloudflare.com/predict$1"
     }
   ]
 }
