@@ -7,8 +7,11 @@ $ErrorActionPreference = "SilentlyContinue"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
 
-Write-Host "`n[1/4] Cleaning up old processes..." -ForegroundColor Cyan
+Write-Host "`n[1/4] Cleaning up old processes on ports 8000 & 5173..." -ForegroundColor Cyan
 Stop-Process -Name cloudflared, uvicorn -Force -ErrorAction SilentlyContinue
+Get-NetTCPConnection -LocalPort 8000, 5173 -ErrorAction SilentlyContinue | ForEach-Object {
+    Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
+}
 Start-Sleep -Seconds 1
 
 Write-Host "[2/4] Starting FastAPI Backend (port 8000)..." -ForegroundColor Cyan
@@ -56,7 +59,8 @@ if ($TunnelUrl) {
   ]
 }
 "@
-    Set-Content -Path (Join-Path $Root "frontend\vercel.json") -Value $VercelJson -Encoding UTF8
+    $Utf8NoBom = New-Object System.Text.UTF8Encoding $False
+    [System.IO.File]::WriteAllText((Join-Path $Root "frontend\vercel.json"), $VercelJson, $Utf8NoBom)
     git add frontend/vercel.json | Out-Null
     git commit -m "chore: auto-update vercel.json tunnel URL" | Out-Null
     git push origin main | Out-Null
